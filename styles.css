@@ -376,3 +376,170 @@ body[data-theme="spider"] .theme-option {background:linear-gradient(145deg,var(-
   .sidebar-back {display:inline-grid;place-items:center}
   body.sidebar-open::before {content:"";position:fixed;inset:0;background:rgba(0,0,0,.48);backdrop-filter:blur(2px);z-index:40}
 }
+
+
+/* =========================================================
+   A.U.R.A — refined theme palettes (dark + light)
+   Scope: visual theme tokens and theme-colored surfaces only.
+   ========================================================= */
+
+/* SPIDER — crimson-led, electric blue accents, ink depth */
+body[data-theme="spider"][data-theme-mode="dark"] {
+  --bg:#100309; --panel:#1b0710; --panel2:#2a0a17;
+  --line:rgba(255,76,105,.28); --text:#fff2f5; --muted:#d3a3b0;
+  --green:#ff3158; --green2:#287dff; --theme-accent:#ff3158;
+  --theme-accent-2:#287dff; --theme-glow:rgba(255,42,83,.30);
+  --field-bg:#16050c; --surface-soft:#350d1c; --surface-strong:#4a1024; --on-accent:#fff;
+}
+body[data-theme="spider"][data-theme-mode="light"] {
+  --bg:#fff0f3; --panel:#fff; --panel2:#fff7f9;
+  --line:rgba(190,25,61,.22); --text:#35101b; --muted:#865967;
+  --green:#d91f48; --green2:#246de0; --theme-accent:#d91f48;
+  --theme-accent-2:#246de0; --theme-glow:rgba(217,31,72,.17);
+  --field-bg:#fffafb; --surface-soft:#ffe4ea; --surface-strong:#f8ced8; --on-accent:#fff;
+}
+
+/* LOKI — emerald forest, jade and restrained antique gold */
+body[data-theme="loki"][data-theme-mode="dark"] {
+  --bg:#06110c; --panel:#0b1b13; --panel2:#10271b;
+  --line:rgba(83,220,151,.22); --text:#effff5; --muted:#9bb9a7;
+  --green:#43dfa0; --green2:#c89a48; --theme-accent:#43dfa0;
+  --theme-accent-2:#c89a48; --theme-glow:rgba(48,211,139,.24);
+  --field-bg:#09170f; --surface-soft:#173625; --surface-strong:#214a34; --on-accent:#062015;
+}
+body[data-theme="loki"][data-theme-mode="light"] {
+  --bg:#edf8f1; --panel:#fff; --panel2:#f7fcf8;
+  --line:rgba(25,126,77,.20); --text:#173b29; --muted:#617f6e;
+  --green:#16885a; --green2:#b27a25; --theme-accent:#16885a;
+  --theme-accent-2:#b27a25; --theme-glow:rgba(22,136,90,.16);
+  --field-bg:#fbfefc; --surface-soft:#e3f3e9; --surface-strong:#cfe9d9; --on-accent:#fff;
+}
+
+/* CYBER — vivid ultraviolet, neon orchid and indigo */
+body[data-theme="cyber"][data-theme-mode="dark"] {
+  --bg:#0c0617; --panel:#170d27; --panel2:#231238;
+  --line:rgba(210,126,255,.27); --text:#fff3ff; --muted:#c0a5d2;
+  --green:#ed78ff; --green2:#7e70ff; --theme-accent:#ed78ff;
+  --theme-accent-2:#7e70ff; --theme-glow:rgba(205,89,255,.27);
+  --field-bg:#12091f; --surface-soft:#2b1742; --surface-strong:#3c205c; --on-accent:#210b2b;
+}
+body[data-theme="cyber"][data-theme-mode="light"] {
+  --bg:#faf0ff; --panel:#fff; --panel2:#fff8ff;
+  --line:rgba(147,70,185,.22); --text:#382044; --muted:#80678e;
+  --green:#a83bd1; --green2:#7055d4; --theme-accent:#a83bd1;
+  --theme-accent-2:#7055d4; --theme-glow:rgba(168,59,209,.17);
+  --field-bg:#fffbff; --surface-soft:#f3e4fb; --surface-strong:#e8d2f5; --on-accent:#fff;
+}
+
+/* OBSIDIAN — graphite, warm platinum and champagne gold */
+body[data-theme="obsidian"][data-theme-mode="dark"] {
+  --bg:#090909; --panel:#141311; --panel2:#211e19;
+  --line:rgba(224,188,119,.25); --text:#fff8e9; --muted:#b9ad98;
+  --green:#f0ca78; --green2:#b28a48; --theme-accent:#f0ca78;
+  --theme-accent-2:#b28a48; --theme-glow:rgba(218,174,91,.23);
+  --field-bg:#100f0d; --surface-soft:#2a261f; --surface-strong:#403725; --on-accent:#211707;
+}
+body[data-theme="obsidian"][data-theme-mode="light"] {
+  --bg:#f6f2e9; --panel:#fff; --panel2:#fdfaf3;
+  --line:rgba(132,101,49,.22); --text:#30291f; --muted:#7e725f;
+  --green:#98702e; --green2:#5e5548; --theme-accent:#98702e;
+  --theme-accent-2:#5e5548; --theme-glow:rgba(152,112,46,.16);
+  --field-bg:#fffdf8; --surface-soft:#f0e8d9; --surface-strong:#e5d9c2; --on-accent:#fff;
+}
+
+/* ARCTIC — glacial navy, clear cyan and glacier blue */
+body[data-theme="arctic"][data-theme-mode="dark"] {
+  --bg:#051522; --panel:#0b2334; --panel2:#123247;
+  --line:rgba(104,211,250,.25); --text:#effaff; --muted:#9cbfce;
+  --green:#72e1ff; --green2:#269bc8; --theme-accent:#72e1ff;
+  --theme-accent-2:#269bc8; --theme-glow:rgba(63,194,239,.24);
+  --field-bg:#081c2a; --surface-soft:#174158; --surface-strong:#205a75; --on-accent:#05202d;
+}
+body[data-theme="arctic"][data-theme-mode="light"] {
+  --bg:#edf9fd; --panel:#fff; --panel2:#f7fcff;
+  --line:rgba(38,130,165,.22); --text:#17394a; --muted:#628797;
+  --green:#168bb7; --green2:#63bddb; --theme-accent:#168bb7;
+  --theme-accent-2:#63bddb; --theme-glow:rgba(22,139,183,.17);
+  --field-bg:#fbfeff; --surface-soft:#e0f2f8; --surface-strong:#c9e8f2; --on-accent:#fff;
+}
+
+/* Rich but restrained theme depth, shared by all five palettes. */
+body[data-theme][data-theme-mode] {
+  background:
+    radial-gradient(ellipse at 7% 0%, color-mix(in srgb,var(--theme-accent) 17%,transparent),transparent 39%),
+    radial-gradient(ellipse at 96% 9%, color-mix(in srgb,var(--theme-accent-2) 13%,transparent),transparent 35%),
+    var(--bg) !important;
+}
+body[data-theme][data-theme-mode] .sidebar {
+  background:
+    linear-gradient(155deg,color-mix(in srgb,var(--panel2) 86%,var(--theme-accent) 14%),var(--bg)) !important;
+  border-color:var(--line) !important;
+}
+body[data-theme][data-theme-mode] .stat,
+body[data-theme][data-theme-mode] .panel,
+body[data-theme][data-theme-mode] .task-card,
+body[data-theme][data-theme-mode] .routine-card,
+body[data-theme][data-theme-mode] .calendar-wrap,
+body[data-theme][data-theme-mode] .assistant-box,
+body[data-theme][data-theme-mode] .setting-card {
+  background:
+    linear-gradient(145deg,color-mix(in srgb,var(--panel2) 94%,var(--theme-accent) 6%),var(--panel)) !important;
+  border-color:var(--line) !important;
+  box-shadow:0 10px 30px color-mix(in srgb,var(--theme-glow) 35%,transparent);
+}
+body[data-theme][data-theme-mode] .task-row,
+body[data-theme][data-theme-mode] .day,
+body[data-theme][data-theme-mode] .calendar-grid .day,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day,
+body[data-theme][data-theme-mode] .quick-action,
+body[data-theme][data-theme-mode] .weekday-picks label {
+  background:linear-gradient(145deg,var(--surface-soft),color-mix(in srgb,var(--surface-soft) 82%,var(--panel))) !important;
+  border-color:var(--line) !important;
+}
+body[data-theme][data-theme-mode] .icon-btn,
+body[data-theme][data-theme-mode] .secondary-btn,
+body[data-theme][data-theme-mode] .mini-btn,
+body[data-theme][data-theme-mode] .month-controls button,
+body[data-theme][data-theme-mode] .date-chip,
+body[data-theme][data-theme-mode] .suggestions button {
+  background:linear-gradient(145deg,var(--surface-soft),var(--panel2)) !important;
+  border-color:var(--line) !important;
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+body[data-theme][data-theme-mode] .icon-btn:hover,
+body[data-theme][data-theme-mode] .secondary-btn:hover,
+body[data-theme][data-theme-mode] .mini-btn:hover,
+body[data-theme][data-theme-mode] .month-controls button:hover,
+body[data-theme][data-theme-mode] .suggestions button:hover {
+  border-color:var(--theme-accent) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-accent) 12%,transparent),0 5px 16px var(--theme-glow);
+}
+body[data-theme][data-theme-mode] .primary-btn {
+  background:linear-gradient(112deg,var(--theme-accent),var(--theme-accent-2)) !important;
+  color:var(--on-accent) !important;
+  box-shadow:0 8px 24px var(--theme-glow),inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+body[data-theme][data-theme-mode] .nav-item.active {
+  background:linear-gradient(90deg,color-mix(in srgb,var(--theme-accent) 17%,transparent),color-mix(in srgb,var(--theme-accent-2) 10%,transparent)) !important;
+  box-shadow:inset -3px 0 var(--theme-accent),0 4px 16px color-mix(in srgb,var(--theme-glow) 40%,transparent) !important;
+}
+body[data-theme][data-theme-mode] .theme-option.selected {
+  background:linear-gradient(135deg,color-mix(in srgb,var(--panel2) 88%,var(--theme-accent) 12%),var(--panel)) !important;
+  border-color:var(--theme-accent) !important;
+}
+body[data-theme][data-theme-mode] .calendar-grid .day.today,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day.today {
+  border-color:var(--theme-accent) !important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme-accent) 34%,transparent),0 4px 14px var(--theme-glow);
+}
+body[data-theme][data-theme-mode] .assistant-orb {
+  background:linear-gradient(145deg,var(--surface-strong),var(--panel)) !important;
+  border-color:var(--theme-accent) !important;
+  box-shadow:0 0 28px var(--theme-glow),inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+body[data-theme][data-theme-mode] input:focus,
+body[data-theme][data-theme-mode] textarea:focus,
+body[data-theme][data-theme-mode] select:focus {
+  border-color:var(--theme-accent) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-accent) 15%,transparent) !important;
+}
