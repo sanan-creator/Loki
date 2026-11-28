@@ -832,6 +832,8 @@
     });
 
     $('#sidebar').classList.remove('open');
+    document.body.classList.remove('sidebar-open');
+    $('#menuBtn').setAttribute('aria-expanded', 'false');
 
     applyLanguage();
     render();
@@ -1363,7 +1365,7 @@
     return `
       <div class="assistant-box">
         <div class="assistant-intro">
-          <div class="assistant-orb"><img src="jarvis-logo.jpg" alt="Jarvis silver J emblem"></div>
+          <div class="assistant-orb"><img src="jarvis-logo.jpg?v=22" alt="Jarvis J emblem"></div>
           <div class="eyebrow">JARVIS / PERSONAL ASSISTANT</div>
 
           <h2>Jarvis</h2>
@@ -3023,8 +3025,27 @@ function accountSettingsCard() {
   $('#cancelModal').addEventListener('click',closeModal);
   $('#itemForm').addEventListener('submit',saveItem);
 
+  const sidebar = $('#sidebar');
+  const menuButton = $('#menuBtn');
+  const closeSidebar = () => {
+    sidebar.classList.remove('open');
+    document.body.classList.remove('sidebar-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+  };
   $('#menuBtn').addEventListener('click',()=>{
-    $('#sidebar').classList.toggle('open');
+    const isOpen = sidebar.classList.toggle('open');
+    document.body.classList.toggle('sidebar-open', isOpen);
+    menuButton.setAttribute('aria-expanded', String(isOpen));
+  });
+  $('#sidebarBack').addEventListener('click', closeSidebar);
+  document.addEventListener('click', event => {
+    if (sidebar.classList.contains('open') &&
+        !sidebar.contains(event.target) && !menuButton.contains(event.target)) {
+      closeSidebar();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && sidebar.classList.contains('open')) closeSidebar();
   });
 
   $('#themeBtn').addEventListener('click',()=>{

@@ -8,32 +8,32 @@
   <meta name="description" content="A.U.R.A — Advanced Unified Routine Assistant">
   <title>A.U.R.A — Advanced Unified Routine Assistant</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg?v=21" type="image/svg+xml">
-  <link rel="icon" href="favicon-64.png?v=21" type="image/png" sizes="64x64">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=21">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="icon" href="icon.svg?v=22" type="image/svg+xml">
+  <link rel="icon" href="favicon-64.png?v=22" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=22">
+  <link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><div class="brand-mark"><img src="icon-192.png?v=21" alt="A.U.R.A silver S emblem"></div><div><b>A.U.R.A</b><small>ADVANCED UNIFIED ROUTINE ASSISTANT</small></div></div>
+      <div class="brand"><div class="brand-mark"><img src="icon-192.png?v=22" alt="A.U.R.A silver S emblem"></div><div class="brand-copy"><b>A.U.R.A</b><small>ADVANCED UNIFIED ROUTINE ASSISTANT</small></div><button type="button" class="sidebar-back" id="sidebarBack" aria-label="Back to app" title="Back">←</button></div>
       <div class="nav-label" data-i18n="workspace">فضای کاری</div>
       <nav id="nav">
         <button class="nav-item active" data-page="dashboard"><span>◈</span><span data-i18n="dashboard">داشبورد</span></button>
         <button class="nav-item" data-page="tasks"><span>▤</span><span data-i18n="tasks">کارها</span><em id="taskCount">0</em></button>
         <button class="nav-item" data-page="routines"><span>⟳</span><span data-i18n="routines">روتین‌ها</span></button>
         <button class="nav-item" data-page="calendar"><span>▦</span><span data-i18n="calendar">تقویم شمسی</span></button>
-        <button class="nav-item" data-page="assistant"><span class="jarvis-nav-icon"><img src="jarvis-logo.jpg?v=21" alt=""></span><span data-i18n="assistant">Jarvis</span></button>
+        <button class="nav-item" data-page="assistant"><span>✧</span><span data-i18n="assistant">Jarvis</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="storage-state"><span class="pulse"></span><span data-i18n="localStorage">ذخیره‌سازی محلی فعال</span></div>
         <button class="nav-item" data-page="settings"><span>⚙</span><span data-i18n="settings">تنظیمات</span></button>
-        <div class="profile"><div class="avatar"><img src="icon-192.png?v=21" alt="A.U.R.A silver S emblem"></div><div><b>A.U.R.A</b><small data-i18n="yourWorkspace">فضای شخصی شما</small></div><span class="profile-dot"></span></div>
+        <div class="profile"><div class="avatar"><img src="icon-192.png?v=22" alt="A.U.R.A silver S emblem"></div><div><b>A.U.R.A</b><small data-i18n="yourWorkspace">فضای شخصی شما</small></div><span class="profile-dot"></span></div>
       </div>
     </aside>
     <main class="main">
       <header class="topbar">
-        <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu">☰</button>
+        <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div><div class="eyebrow" id="todayLabel">A.U.R.A / OVERVIEW</div><h1 id="pageTitle">داشبورد</h1></div>
         <div class="top-actions"><span class="date-chip" id="headerDate"></span><button class="icon-btn" id="themeBtn" title="Theme">◐</button><button class="primary-btn" id="quickAdd">＋ <span data-i18n="newTask">کار جدید</span></button></div>
       </header>
@@ -67,6 +67,6 @@
       <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal" data-i18n="cancel">انصراف</button><button type="submit" class="primary-btn" id="saveItem" data-i18n="save">ذخیره</button></div>
     </form>
   </dialog>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
