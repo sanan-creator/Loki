@@ -71,10 +71,10 @@
 
   const THEME_PRESETS = {
     loki: { nameFa: 'Loki', nameEn: 'Loki', descriptionFa: 'زمردی و طلایی', descriptionEn: 'Emerald and gold' },
-    spider: { nameFa: 'اسپایدر', nameEn: 'Spider', descriptionFa: 'قرمز، آبی و مشکی با درخشش نئونی', descriptionEn: 'Red, blue and black with neon energy' },
-    cyber: { nameFa: 'تم 2', nameEn: 'Theme 2', descriptionFa: 'بنفش و سرخابی با حال‌وهوای سایبر', descriptionEn: 'Purple and magenta cyber atmosphere' },
-    obsidian: { nameFa: 'تم 3', nameEn: 'Theme 3', descriptionFa: 'مشکی عمیق با جزئیات کهربایی', descriptionEn: 'Deep black with amber accents' },
-    arctic: { nameFa: 'تم 4', nameEn: 'Theme 4', descriptionFa: 'آبی یخی و سرمه‌ای', descriptionEn: 'Ice blue and midnight navy' }
+    spider: { nameFa: 'Spider', nameEn: 'Spider', descriptionFa: 'قرمز، آبی و مشکی', descriptionEn: 'Red, blue and black' },
+    cyber: { nameFa: 'Theme 1', nameEn: 'Theme 1', descriptionFa: 'بنفش و سرخابی', descriptionEn: 'Purple and magenta' },
+    obsidian: { nameFa: 'Theme 2', nameEn: 'Theme 2', descriptionFa: 'مشکی و کهربایی', descriptionEn: 'Black and amber' },
+    arctic: { nameFa: 'Theme 3', nameEn: 'Theme 3', descriptionFa: 'آبی یخی و سرمه‌ای', descriptionEn: 'Ice blue and navy' }
   };
 
   let settings = read(KEYS.settings, {
