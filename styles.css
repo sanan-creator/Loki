@@ -591,3 +591,122 @@ body[data-theme] ::selection {background:color-mix(in srgb,var(--theme-accent) 3
   body[data-theme] .primary-btn,body[data-theme] .nav-item,body[data-theme] .theme-option,
   body[data-theme] .task-card,body[data-theme] .routine-card,body[data-theme] .quick-action {transition:all .22s ease}
 }
+
+/* A.U.R.A Premium Theme Depth — richer use of the full palette across the UI.
+   Scope is intentionally limited to visual styling; no markup or application logic changes. */
+body[data-theme="spider"][data-theme-mode="dark"] {
+  --palette-third:#c5d4ef; --palette-fourth:#8f2442; --palette-soft:rgba(38,124,255,.16);
+  --palette-line:rgba(197,212,239,.22); --palette-wash:rgba(255,49,86,.12);
+}
+body[data-theme="spider"][data-theme-mode="light"] {
+  --palette-third:#53688f; --palette-fourth:#f4a1b2; --palette-soft:rgba(36,104,216,.10);
+  --palette-line:rgba(83,104,143,.22); --palette-wash:rgba(217,31,67,.09);
+}
+body[data-theme="loki"][data-theme-mode="dark"] {
+  --palette-third:#e7c77f; --palette-fourth:#78c9a0; --palette-soft:rgba(197,138,44,.16);
+  --palette-line:rgba(231,199,127,.22); --palette-wash:rgba(66,217,154,.12);
+}
+body[data-theme="loki"][data-theme-mode="light"] {
+  --palette-third:#98702e; --palette-fourth:#a9d8b9; --palette-soft:rgba(178,122,37,.11);
+  --palette-line:rgba(152,112,46,.22); --palette-wash:rgba(22,136,90,.08);
+}
+body[data-theme="cyber"][data-theme-mode="dark"] {
+  --palette-third:#54d9ef; --palette-fourth:#ff8cda; --palette-soft:rgba(120,96,255,.17);
+  --palette-line:rgba(84,217,239,.22); --palette-wash:rgba(232,121,255,.12);
+}
+body[data-theme="cyber"][data-theme-mode="light"] {
+  --palette-third:#238da8; --palette-fourth:#e99bdc; --palette-soft:rgba(113,80,207,.10);
+  --palette-line:rgba(35,141,168,.22); --palette-wash:rgba(168,59,209,.08);
+}
+body[data-theme="obsidian"][data-theme-mode="dark"] {
+  --palette-third:#d7d0c2; --palette-fourth:#8d6a42; --palette-soft:rgba(169,120,46,.17);
+  --palette-line:rgba(215,208,194,.20); --palette-wash:rgba(240,200,117,.10);
+}
+body[data-theme="obsidian"][data-theme-mode="light"] {
+  --palette-third:#8b8171; --palette-fourth:#d8c5a4; --palette-soft:rgba(92,81,64,.10);
+  --palette-line:rgba(139,129,113,.22); --palette-wash:rgba(155,112,43,.08);
+}
+body[data-theme="arctic"][data-theme-mode="dark"] {
+  --palette-third:#9bafff; --palette-fourth:#73e5d3; --palette-soft:rgba(39,143,185,.17);
+  --palette-line:rgba(155,175,255,.22); --palette-wash:rgba(112,220,255,.11);
+}
+body[data-theme="arctic"][data-theme-mode="light"] {
+  --palette-third:#536ec0; --palette-fourth:#8ad8c9; --palette-soft:rgba(22,139,183,.10);
+  --palette-line:rgba(83,110,192,.22); --palette-wash:rgba(22,139,183,.08);
+}
+
+/* Ambient layers and structural accents */
+body[data-theme][data-theme-mode] {
+  background-image:
+    radial-gradient(ellipse at 7% 0%,var(--palette-wash),transparent 34%),
+    radial-gradient(ellipse at 94% 9%,var(--palette-soft),transparent 31%),
+    radial-gradient(ellipse at 52% 100%,color-mix(in srgb,var(--palette-third) 8%,transparent),transparent 42%),
+    linear-gradient(145deg,var(--bg),var(--bg)) !important;
+}
+body[data-theme][data-theme-mode] .topbar {border-bottom:1px solid var(--palette-line);background:linear-gradient(90deg,var(--panel),color-mix(in srgb,var(--panel) 84%,var(--theme-accent-2)))!important}
+body[data-theme][data-theme-mode] .sidebar {background:linear-gradient(165deg,var(--panel),color-mix(in srgb,var(--panel) 82%,var(--theme-accent-2)),var(--bg))!important}
+body[data-theme][data-theme-mode] .brand-mark {background:linear-gradient(135deg,var(--theme-accent),var(--theme-accent-2) 58%,var(--palette-third))!important}
+body[data-theme][data-theme-mode] .nav-item.active {background:linear-gradient(100deg,color-mix(in srgb,var(--theme-accent) 20%,transparent),color-mix(in srgb,var(--theme-accent-2) 14%,transparent),color-mix(in srgb,var(--palette-third) 10%,transparent))!important;border:1px solid var(--palette-line)}
+
+/* Cards receive distinct but coordinated accents rather than one flat dominant hue. */
+body[data-theme][data-theme-mode] .stat {position:relative;overflow:hidden;border-top:2px solid var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(2) {border-top-color:var(--theme-accent-2)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(3) {border-top-color:var(--palette-third)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(4) {border-top-color:var(--palette-fourth)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(2) .stat-icon {color:var(--theme-accent-2)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(3) .stat-icon {color:var(--palette-third)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(4) .stat-icon {color:var(--palette-fourth)!important}
+body[data-theme][data-theme-mode] .panel:nth-of-type(2n) {background:linear-gradient(135deg,var(--panel2),color-mix(in srgb,var(--panel) 88%,var(--theme-accent-2)))!important}
+body[data-theme][data-theme-mode] .task-card {background:linear-gradient(115deg,var(--panel2),color-mix(in srgb,var(--panel) 92%,var(--theme-accent-2)))!important;border-inline-start:3px solid var(--theme-accent-2)!important}
+body[data-theme][data-theme-mode] .task-card.done {border-inline-start-color:var(--palette-third)!important}
+body[data-theme][data-theme-mode] .routine-card {border-inline-start:3px solid var(--palette-third)!important;background:linear-gradient(115deg,var(--panel2),color-mix(in srgb,var(--panel) 90%,var(--palette-third)))!important}
+body[data-theme][data-theme-mode] .routine-timebox {background:linear-gradient(145deg,var(--palette-soft),var(--surface-soft))!important;border:1px solid var(--palette-line)!important;color:var(--palette-third)!important}
+body[data-theme][data-theme-mode] .task-check {outline:2px solid color-mix(in srgb,var(--theme-accent-2) 24%,transparent);outline-offset:2px}
+
+/* Secondary palette colors appear in controls, badges, progress and interaction states. */
+body[data-theme][data-theme-mode] .secondary-btn,
+body[data-theme][data-theme-mode] .icon-btn,
+body[data-theme][data-theme-mode] .mini-btn {background:linear-gradient(135deg,var(--surface-soft),color-mix(in srgb,var(--surface-soft) 84%,var(--theme-accent-2)))!important}
+body[data-theme][data-theme-mode] .secondary-btn:hover,
+body[data-theme][data-theme-mode] .icon-btn:hover,
+body[data-theme][data-theme-mode] .mini-btn:hover {background:linear-gradient(120deg,var(--theme-accent-2),var(--palette-third))!important;color:var(--on-accent)!important;border-color:var(--palette-third)!important;box-shadow:0 6px 18px var(--theme-glow)}
+body[data-theme][data-theme-mode] .tag {background:linear-gradient(110deg,var(--palette-soft),color-mix(in srgb,var(--surface-soft) 78%,var(--palette-third)))!important;border:1px solid var(--palette-line)!important}
+body[data-theme][data-theme-mode] .tag.high,
+body[data-theme][data-theme-mode] .tag.urgent {background:color-mix(in srgb,#e34b61 15%,var(--surface-soft))!important;border-color:color-mix(in srgb,#e34b61 45%,var(--line))!important}
+body[data-theme][data-theme-mode] .tag.done {background:color-mix(in srgb,var(--palette-fourth) 18%,var(--surface-soft))!important;border-color:var(--palette-line)!important}
+body[data-theme][data-theme-mode] .quick-action:nth-child(2n) {background:linear-gradient(135deg,var(--surface-soft),var(--palette-soft))!important;border-color:var(--palette-line)!important}
+body[data-theme][data-theme-mode] .quick-action:nth-child(2n) span {color:var(--theme-accent-2)!important}
+body[data-theme][data-theme-mode] .quick-action:nth-child(3n) span {color:var(--palette-third)!important}
+body[data-theme][data-theme-mode] .text-link:hover {color:var(--palette-third)!important;text-shadow:0 0 14px var(--theme-glow)}
+body[data-theme][data-theme-mode] .primary-btn {background:linear-gradient(105deg,var(--theme-accent) 0%,var(--theme-accent-2) 58%,var(--palette-third) 100%)!important}
+
+/* Calendar: distinct colors for task and routine markers, selected and current dates. */
+body[data-theme][data-theme-mode] .calendar-wrap {background:linear-gradient(145deg,var(--panel2),color-mix(in srgb,var(--panel) 92%,var(--palette-third)))!important}
+body[data-theme][data-theme-mode] .calendar-grid .day:nth-child(7n+1) {border-color:color-mix(in srgb,var(--theme-accent) 30%,var(--line))!important}
+body[data-theme][data-theme-mode] .calendar-grid .day:nth-child(7n+4) {background:linear-gradient(145deg,var(--surface-soft),var(--palette-soft))!important}
+body[data-theme][data-theme-mode] .calendar-grid .day.selected,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day.selected {background:linear-gradient(135deg,color-mix(in srgb,var(--theme-accent) 20%,var(--panel)),color-mix(in srgb,var(--theme-accent-2) 18%,var(--panel)))!important;border-color:var(--theme-accent-2)!important;box-shadow:inset 0 0 0 1px var(--theme-accent-2),0 5px 18px var(--theme-glow)!important}
+body[data-theme][data-theme-mode] .day-markers i {background:var(--theme-accent)!important;box-shadow:0 0 7px var(--theme-glow)}
+body[data-theme][data-theme-mode] .day-markers i.routine {background:var(--palette-third)!important}
+body[data-theme][data-theme-mode] .calendar-grid .day.today .day-num {box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-accent-2) 22%,transparent),0 0 14px var(--theme-glow)}
+body[data-theme][data-theme-mode] .calendar-view-toggle button.active,
+body[data-theme][data-theme-mode] .theme-mode-switch button.active {background:linear-gradient(110deg,var(--theme-accent),var(--theme-accent-2))!important}
+
+/* Jarvis conversation and settings get restrained third/fourth-color detailing. */
+body[data-theme][data-theme-mode] .assistant-box {background:linear-gradient(145deg,var(--panel2),color-mix(in srgb,var(--panel) 90%,var(--palette-third)))!important}
+body[data-theme][data-theme-mode] .assistant-orb {background:linear-gradient(145deg,var(--theme-accent),var(--theme-accent-2),var(--palette-third))!important;border:1px solid var(--palette-line)!important}
+body[data-theme][data-theme-mode] .bubble.bot {border-inline-start:3px solid var(--palette-third)!important;background:linear-gradient(110deg,var(--surface-soft),color-mix(in srgb,var(--surface-soft) 90%,var(--palette-third)))!important}
+body[data-theme][data-theme-mode] .bubble.user {background:linear-gradient(110deg,var(--theme-accent-2),var(--theme-accent))!important}
+body[data-theme][data-theme-mode] .setting-card {background:linear-gradient(145deg,var(--panel2),color-mix(in srgb,var(--panel) 93%,var(--palette-fourth)))!important}
+body[data-theme][data-theme-mode] .setting-card:nth-child(2n) {border-top:2px solid var(--theme-accent-2)!important}
+body[data-theme][data-theme-mode] .setting-card:nth-child(3n) {border-top:2px solid var(--palette-third)!important}
+body[data-theme][data-theme-mode] .theme-option.selected {background:linear-gradient(120deg,var(--palette-soft),var(--surface-soft),color-mix(in srgb,var(--surface-soft) 88%,var(--palette-third)))!important}
+body[data-theme][data-theme-mode] .theme-swatch {box-shadow:0 4px 14px var(--theme-glow),0 0 0 1px var(--palette-line)}
+body[data-theme][data-theme-mode] .toast {background:linear-gradient(110deg,var(--surface-strong),color-mix(in srgb,var(--surface-strong) 86%,var(--theme-accent-2)))!important;border-inline-start:3px solid var(--palette-third)!important}
+body[data-theme][data-theme-mode] .modal {background:linear-gradient(145deg,var(--panel2),var(--panel))!important;box-shadow:0 22px 70px color-mix(in srgb,var(--bg) 72%,#000)!important}
+body[data-theme][data-theme-mode] .field input:focus,
+body[data-theme][data-theme-mode] .field textarea:focus,
+body[data-theme][data-theme-mode] .field select:focus,
+body[data-theme][data-theme-mode] .search:focus,
+body[data-theme][data-theme-mode] .filter-select:focus {border-color:var(--theme-accent-2)!important;box-shadow:0 0 0 3px var(--palette-soft),0 0 18px var(--theme-glow)!important}
+body[data-theme][data-theme-mode] .pulse {background:var(--palette-third)!important;box-shadow:0 0 0 4px var(--palette-soft),0 0 13px var(--theme-glow)!important}
