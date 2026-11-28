@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#020905">
-  <meta name="description" content="Loki">
-  <title>Loki</title>
+  <meta name="application-name" content="A.U.R.A">
+  <meta name="description" content="A.U.R.A — Advanced Unified Routine Assistant">
+  <title>A.U.R.A — Advanced Unified Routine Assistant</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="icon" href="favicon-64.png?v=11" type="image/png" sizes="64x64">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="icon" href="icon.svg?v=20" type="image/svg+xml">
+  <link rel="icon" href="favicon-64.png?v=20" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><div class="brand-mark"><img src="icon-192.png" alt="Loki gold horned L emblem"></div><div><b>LOKI</b></div></div>
+      <div class="brand"><div class="brand-mark"><img src="icon-192.png?v=20" alt="A.U.R.A silver S emblem"></div><div><b>A.U.R.A</b><small>ADVANCED UNIFIED ROUTINE ASSISTANT</small></div></div>
       <div class="nav-label" data-i18n="workspace">فضای کاری</div>
       <nav id="nav">
         <button class="nav-item active" data-page="dashboard"><span>◈</span><span data-i18n="dashboard">داشبورد</span></button>
@@ -27,23 +28,23 @@
       <div class="sidebar-bottom">
         <div class="storage-state"><span class="pulse"></span><span data-i18n="localStorage">ذخیره‌سازی محلی فعال</span></div>
         <button class="nav-item" data-page="settings"><span>⚙</span><span data-i18n="settings">تنظیمات</span></button>
-        <div class="profile"><div class="avatar"><img src="icon-192.png" alt="Loki gold horned L emblem"></div><div><b>Loki</b><small data-i18n="yourWorkspace">فضای شخصی شما</small></div><span class="profile-dot"></span></div>
+        <div class="profile"><div class="avatar"><img src="icon-192.png?v=20" alt="A.U.R.A silver S emblem"></div><div><b>A.U.R.A</b><small data-i18n="yourWorkspace">فضای شخصی شما</small></div><span class="profile-dot"></span></div>
       </div>
     </aside>
     <main class="main">
       <header class="topbar">
         <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu">☰</button>
-        <div><div class="eyebrow" id="todayLabel">LOKI / OVERVIEW</div><h1 id="pageTitle">داشبورد</h1></div>
+        <div><div class="eyebrow" id="todayLabel">A.U.R.A / OVERVIEW</div><h1 id="pageTitle">داشبورد</h1></div>
         <div class="top-actions"><span class="date-chip" id="headerDate"></span><button class="icon-btn" id="themeBtn" title="Theme">◐</button><button class="primary-btn" id="quickAdd">＋ <span data-i18n="newTask">کار جدید</span></button></div>
       </header>
       <section id="page" class="page"></section>
-      <footer><span>LOKI</span><span data-i18n="footer">ساخته‌شده برای نظم بیشتر، قدم‌به‌قدم.</span><span class="version">V1.0 · LOCAL FIRST</span></footer>
+      <footer><span>A.U.R.A</span><span data-i18n="footer">ساخته‌شده برای نظم بیشتر، قدم‌به‌قدم.</span><span class="version">V1.0 · LOCAL FIRST</span></footer>
     </main>
   </div>
   <div class="toast" id="toast"></div>
   <dialog id="itemDialog" class="modal">
     <form id="itemForm" method="dialog">
-      <div class="modal-head"><div><span class="eyebrow" id="modalEyebrow">LOKI / NEW</span><h2 id="modalTitle">کار جدید</h2></div><button type="button" class="icon-btn" id="closeModal">✕</button></div>
+      <div class="modal-head"><div><span class="eyebrow" id="modalEyebrow">A.U.R.A / NEW</span><h2 id="modalTitle">کار جدید</h2></div><button type="button" class="icon-btn" id="closeModal">✕</button></div>
       <input type="hidden" id="itemId">
       <div class="field"><label for="itemTitle" data-i18n="title">عنوان</label><input id="itemTitle" required maxlength="90" placeholder="مثلاً مطالعه فصل اول"></div>
       <div class="field"><label for="itemNotes" data-i18n="notes">توضیحات</label><textarea id="itemNotes" rows="2" placeholder="جزئیات بیشتر..."></textarea></div>
@@ -66,6 +67,6 @@
       <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal" data-i18n="cancel">انصراف</button><button type="submit" class="primary-btn" id="saveItem" data-i18n="save">ذخیره</button></div>
     </form>
   </dialog>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

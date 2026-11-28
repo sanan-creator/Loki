@@ -69,7 +69,7 @@ try {
       // Display only data-only messages here to avoid duplicate notifications.
       if (payload && payload.notification) return;
 
-      const title = (payload && payload.data && payload.data.title) || 'Loki';
+      const title = (payload && payload.data && payload.data.title) || 'A.U.R.A';
       const body =
         (payload && payload.data && payload.data.body) ||
         'You have a new notification.';
@@ -84,29 +84,29 @@ try {
   }
 } catch (error) {
   console.error(
-    'Loki Firebase messaging is unavailable in this Service Worker:',
+    'A.U.R.A Firebase messaging is unavailable in this Service Worker:',
     error
   );
 }
 
-const CACHE_NAME = 'loki-cache-theme-labels-v4';
+const CACHE_NAME = 'aura-cache-release-v20';
 
 // Core app files are required. Icons are cached when present, but a missing
 // optional icon must not prevent the Service Worker from installing.
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=15',
-  './app.js?v=19',
+  './styles.css?v=20',
+  './app.js?v=20',
   './manifest.webmanifest'
 ];
 
 const OPTIONAL_ASSETS = [
-  './icon-192.png?v=13',
-  './icon-512.png?v=11',
-  './icon-maskable-512.png?v=11',
-  './apple-touch-icon.png?v=11',
-  './favicon-64.png?v=11',
+  './icon-192.png?v=20',
+  './icon-512.png?v=20',
+  './icon-maskable-512.png?v=20',
+  './apple-touch-icon.png?v=20',
+  './favicon-64.png?v=20',
   './icon.svg'
 ];
 
@@ -127,7 +127,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys => Promise.all(
       keys
-        .filter(key => key.startsWith('loki-pwa-') && key !== CACHE_NAME)
+        .filter(key => (key.startsWith('loki-pwa-') || key.startsWith('loki-cache-') || key.startsWith('aura-cache-')) && key !== CACHE_NAME)
         .map(key => caches.delete(key))
     )).then(() => self.clients.claim())
   );

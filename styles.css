@@ -202,3 +202,42 @@ body[data-theme] .welcome-mark{color:var(--theme-accent)!important;border-color:
 body[data-theme] .stat .sub,body[data-theme] .task-meta,body[data-theme] .routine-mini small,body[data-theme] .brand small,body[data-theme] .profile small,body[data-theme] .welcome p,body[data-theme] .weekday,body[data-theme] .selected-day{color:var(--muted)!important}
 body[data-theme] .empty b{color:var(--text)!important}
 body[data-theme] footer span:first-child{color:var(--theme-accent)!important}
+
+
+/* A.U.R.A release polish: calendar surfaces inherit every active theme token. */
+body[data-theme] .calendar-view-toggle{background:var(--field-bg)!important;border-color:var(--line)!important}
+body[data-theme] .calendar-view-toggle button{color:var(--muted)!important}
+body[data-theme] .calendar-view-toggle button.active{background:var(--theme-accent)!important;color:var(--on-accent)!important}
+body[data-theme] .calendar-grid .weekday{color:var(--muted)!important}
+body[data-theme] .calendar-grid .day,body[data-theme] .calendar-grid.week-mode .week-day{background:var(--surface-soft)!important;border:1px solid var(--line)!important;color:var(--text)!important;transition:background .18s,border-color .18s,transform .18s}
+body[data-theme] .calendar-grid .day:hover,body[data-theme] .calendar-grid .day.selected,body[data-theme] .calendar-grid.week-mode .week-day:hover,body[data-theme] .calendar-grid.week-mode .week-day.selected{background:color-mix(in srgb,var(--theme-accent) 15%,var(--panel))!important;border-color:var(--theme-accent)!important}
+body[data-theme] .calendar-grid .day.today .day-num,body[data-theme] .calendar-grid.week-mode .week-day.today strong{color:var(--theme-accent)!important}
+body[data-theme] .calendar-grid .day-markers i{background:var(--theme-accent)!important}
+body[data-theme] .calendar-grid .day-markers i.routine{background:var(--theme-accent-2)!important}
+body[data-theme] .calendar-grid.week-mode .week-day-count{color:var(--muted)!important}
+body[data-theme] .selected-day{border-color:var(--line)!important}
+body[data-theme] .month-controls button{background:var(--surface-soft)!important;color:var(--theme-accent)!important;border-color:var(--line)!important}
+.brand-mark{background:#050505!important;border:1px solid var(--line)!important;box-shadow:0 0 16px var(--theme-glow)!important}
+.brand-mark img{object-fit:cover!important}
+.profile .avatar{background:#050505!important;border-color:var(--line)!important;box-shadow:0 0 12px var(--theme-glow)!important}
+.assistant-orb{background:#050505!important;border:1px solid var(--line)!important;box-shadow:0 0 22px var(--theme-glow)!important;padding:0}
+.assistant-orb img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+body[data-theme="spider"]{--bg:#090a10;--panel:#11131c;--panel2:#191c29;--line:rgba(255,67,94,.22);--text:#f5f6ff;--muted:#a8afc6;--theme-accent:#f02f50;--theme-accent-2:#2678ef;--green:#f02f50;--green2:#2678ef;--theme-glow:rgba(239,47,80,.22);--field-bg:#10131e;--surface-soft:#1a1e2c;--surface-strong:#252a3b;--on-accent:#fff}
+body[data-theme="spider"][data-theme-mode="light"]{--bg:#f4f5fa;--panel:#fff;--panel2:#f8f9fd;--line:rgba(35,73,150,.18);--text:#171d2d;--muted:#65708a;--theme-accent:#d92345;--theme-accent-2:#2468d8;--green:#d92345;--green2:#2468d8;--theme-glow:rgba(36,104,216,.14);--field-bg:#f7f8fc;--surface-soft:#edf0f8;--surface-strong:#e1e6f2;--on-accent:#fff}
+body[data-theme="spider"] .primary-btn{background:linear-gradient(115deg,#f02f50 0%,#b52e75 48%,#2678ef 100%)!important;color:#fff!important}
+/* English is a genuine LTR layout, not only translated text. */
+html[dir="ltr"] body{text-align:left}
+html[dir="ltr"] .sidebar{border-left:0;border-right:1px solid var(--line)}
+html[dir="ltr"] .nav-item{text-align:left}
+html[dir="ltr"] .nav-item.active{box-shadow:inset 2px 0 var(--theme-accent)}
+html[dir="ltr"] .nav-item em{margin-right:0;margin-left:auto}
+html[dir="ltr"] .profile-dot{margin-right:0;margin-left:auto}
+html[dir="ltr"] .day{text-align:left}
+html[dir="ltr"] .quick-action{text-align:left}
+html[dir="ltr"] .bubble.bot{align-self:flex-start;border-bottom-right-radius:13px;border-bottom-left-radius:3px}
+html[dir="ltr"] .bubble.user{align-self:flex-end;border-bottom-left-radius:13px;border-bottom-right-radius:3px}
+html[dir="ltr"] .sidebar{direction:ltr}
+html[dir="ltr"] .nav-label,html[dir="ltr"] .eyebrow{text-align:left}
+html[dir="ltr"] .stat-icon{float:right}
+html[dir="ltr"] .routine-time{direction:ltr}
+@media(max-width:650px){html[dir="ltr"] .sidebar{left:-270px;right:auto}html[dir="ltr"] .sidebar.open{left:0;right:auto}}

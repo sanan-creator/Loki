@@ -1,4 +1,4 @@
-# گزارش تغییرات Loki Backend Foundation v2
+# گزارش تغییرات A.U.R.A Backend Foundation v2
 
 ## تغییرات واقعی
 1. حفظ ساختار فعلی Firestore و عدم انجام مهاجرت مخرب.

@@ -71,7 +71,7 @@
 
   const THEME_PRESETS = {
     loki: { nameFa: 'Loki', nameEn: 'Loki', descriptionFa: 'زمردی و طلایی', descriptionEn: 'Emerald and gold' },
-    spider: { nameFa: 'تم 1', nameEn: 'Theme 1', descriptionFa: 'قرمز، آبی و مشکی با درخشش نئونی', descriptionEn: 'Red, blue and black with neon energy' },
+    spider: { nameFa: 'اسپایدر', nameEn: 'Spider', descriptionFa: 'قرمز، آبی و مشکی با درخشش نئونی', descriptionEn: 'Red, blue and black with neon energy' },
     cyber: { nameFa: 'تم 2', nameEn: 'Theme 2', descriptionFa: 'بنفش و سرخابی با حال‌وهوای سایبر', descriptionEn: 'Purple and magenta cyber atmosphere' },
     obsidian: { nameFa: 'تم 3', nameEn: 'Theme 3', descriptionFa: 'مشکی عمیق با جزئیات کهربایی', descriptionEn: 'Deep black with amber accents' },
     arctic: { nameFa: 'تم 4', nameEn: 'Theme 4', descriptionFa: 'آبی یخی و سرمه‌ای', descriptionEn: 'Ice blue and midnight navy' }
@@ -988,7 +988,7 @@
         </div>
 
         <div class="welcome-mark">
-          ✦ ${text('نسخه اول Loki','Loki · First release')}
+          ✦ ${text('نسخه اول A.U.R.A','A.U.R.A · First release')}
         </div>
       </div>
 
@@ -1363,7 +1363,7 @@
     return `
       <div class="assistant-box">
         <div class="assistant-intro">
-          <div class="assistant-orb">✧</div>
+          <div class="assistant-orb"><img src="jarvis-logo.jpg" alt="Jarvis silver J emblem"></div>
           <div class="eyebrow">JARVIS / PERSONAL ASSISTANT</div>
 
           <h2>Jarvis</h2>
@@ -1616,7 +1616,7 @@
     if (!firebaseMessagingInstance.__lokiForegroundHandler) {
       firebaseMessagingInstance.onMessage(payload=>{
         const title =
-          payload?.notification?.title||'Loki';
+          payload?.notification?.title||'A.U.R.A';
 
         const body =
           payload?.notification?.body||
@@ -1659,8 +1659,8 @@
     ) {
       showToast(
         text(
-          'برای اعلان‌ها Loki را از HTTPS یا localhost باز کن.',
-          'Open Loki over HTTPS or localhost to enable notifications.'
+          'برای اعلان‌ها A.U.R.A را از HTTPS یا localhost باز کن.',
+          'Open A.U.R.A over HTTPS or localhost to enable notifications.'
         )
       );
       return;
@@ -1682,8 +1682,8 @@
 
         await reg.showNotification(
           text(
-            'اعلان‌های Loki فعال شد',
-            'Loki notifications enabled'
+            'اعلان‌های A.U.R.A فعال شد',
+            'A.U.R.A notifications enabled'
           ),
           {
             body:text(
@@ -1837,7 +1837,7 @@
       .forEach(t=>{
         sendReminder(
           `task:${t.id}:${t.date}:${t.time}`,
-          text('یادآوری کار در Loki','Loki task reminder'),
+          text('یادآوری کار در A.U.R.A','A.U.R.A task reminder'),
           t.title
         );
       });
@@ -1848,7 +1848,7 @@
         if (due(today,r.time)) {
           sendReminder(
             `routine:${r.id}:${today}:${r.time}`,
-            text('یادآوری روتین در Loki','Loki routine reminder'),
+            text('یادآوری روتین در A.U.R.A','A.U.R.A routine reminder'),
             r.title
           );
         }
@@ -2066,7 +2066,7 @@ function accountSettingsCard() {
       <div class="setting-card">
         <div class="eyebrow">LOKI ACCOUNT</div>
 
-        <h3>${text('حساب کاربری Loki','Loki account')}</h3>
+        <h3>${text('حساب کاربری A.U.R.A','A.U.R.A account')}</h3>
 
         <p>
           ${text('حساب شما متصل است.','Your account is connected.')}
@@ -2092,7 +2092,7 @@ function accountSettingsCard() {
     <div class="setting-card">
       <div class="eyebrow">LOKI ACCOUNT</div>
 
-      <h3>${text('حساب کاربری Loki','Loki account')}</h3>
+      <h3>${text('حساب کاربری A.U.R.A','A.U.R.A account')}</h3>
 
       <p>
         ${text(
@@ -2314,7 +2314,7 @@ function accountSettingsCard() {
         <div class="setting-card">
           <div class="eyebrow">INSTALLATION</div>
 
-          <h3>${text('نصب Loki','Install Loki')}</h3>
+          <h3>${text('نصب A.U.R.A','Install A.U.R.A')}</h3>
 
           <p>
             ${text(

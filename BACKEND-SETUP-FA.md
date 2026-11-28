@@ -1,4 +1,4 @@
-# Loki Backend Foundation v2 — راهنمای فارسی
+# A.U.R.A Backend Foundation v2 — راهنمای فارسی
 
 ## تغییرات این نسخه
 - حفظ مدل فعلی داده‌های ابری در `users/{uid}/loki/main`؛ هیچ مهاجرت مخربی انجام نشده است.
