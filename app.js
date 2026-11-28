@@ -1365,7 +1365,7 @@
     return `
       <div class="assistant-box">
         <div class="assistant-intro">
-          <div class="assistant-orb"><img src="jarvis-logo.jpg?v=23" alt="Jarvis J emblem"></div>
+          <div class="assistant-orb"><img src="jarvis-logo.jpg?v=22" alt="Jarvis J emblem"></div>
           <div class="eyebrow">JARVIS / PERSONAL ASSISTANT</div>
 
           <h2>Jarvis</h2>
@@ -3307,7 +3307,7 @@ function accountSettingsCard() {
     'serviceWorker' in navigator &&
     location.protocol!=='file:'
   ) {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js')
       .then(reg=>{
         console.log('LOKI SW REGISTERED:',reg.scope);
       })

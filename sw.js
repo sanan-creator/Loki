@@ -89,24 +89,24 @@ try {
   );
 }
 
-const CACHE_NAME = 'aura-cache-release-v26';
+const CACHE_NAME = 'aura-cache-release-v23';
 
 // Core app files are required. Icons are cached when present, but a missing
 // optional icon must not prevent the Service Worker from installing.
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=26',
-  './app.js?v=23',
+  './styles.css?v=23',
+  './app.js?v=22',
   './manifest.webmanifest'
 ];
 
 const OPTIONAL_ASSETS = [
-  './icon-192.png?v=23',
-  './icon-512.png?v=23',
-  './icon-maskable-512.png?v=23',
-  './apple-touch-icon.png?v=23',
-  './favicon-64.png?v=23',
+  './icon-192.png?v=22',
+  './icon-512.png?v=22',
+  './icon-maskable-512.png?v=22',
+  './apple-touch-icon.png?v=22',
+  './favicon-64.png?v=22',
   './icon.svg'
 ];
 
