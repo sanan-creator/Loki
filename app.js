@@ -152,11 +152,11 @@
     document.body.classList.toggle('light', mode === 'light');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.content = ({
-      loki: mode === 'dark' ? '#071511' : '#edf2ee',
-      spider: mode === 'dark' ? '#090a0d' : '#f0f1f4',
-      cyber: mode === 'dark' ? '#120d1b' : '#f1edf4',
-      obsidian: mode === 'dark' ? '#090a0c' : '#f0eee9',
-      arctic: mode === 'dark' ? '#080d14' : '#edf2f6'
+      loki: mode === 'dark' ? '#07110e' : '#eef2ed',
+      spider: mode === 'dark' ? '#08090d' : '#f1f2f4',
+      cyber: mode === 'dark' ? '#120b1b' : '#f2edf5',
+      obsidian: mode === 'dark' ? '#08090a' : '#f2f0eb',
+      arctic: mode === 'dark' ? '#080d14' : '#edf3f7'
     })[themeId];
   }
 
