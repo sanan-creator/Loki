@@ -1208,27 +1208,6 @@
     return text(`${number} روز گذشته`,` ${number} days ago`);
   }
 
-  async function copyCalendarDate(value) {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(value);
-      } else {
-        const field = document.createElement('textarea');
-        field.value = value;
-        field.setAttribute('readonly','');
-        field.style.position = 'fixed';
-        field.style.opacity = '0';
-        document.body.appendChild(field);
-        field.select();
-        const copied = document.execCommand('copy');
-        field.remove();
-        if (!copied) throw new Error('Clipboard unavailable');
-      }
-      showToast(text('تاریخ کپی شد.','Date copied.'));
-    } catch {
-      showToast(text('کپی تاریخ انجام نشد.','Could not copy date.'));
-    }
-  }
 
   function calendarPage() {
     const selected = parseKey(selectedDate)||new Date();
@@ -1349,8 +1328,6 @@
     const dayHeading = dt?jalaliLabel(dt):'';
     const gregorianHeading = dt?gregorianLabel(dt):'';
     const countdownHeading = dt?calendarCountdownLabel(dt):'';
-    const jalaliCopyValue = dt?`${jalaliParts(dt).year}/${String(jalaliParts(dt).month).padStart(2,'0')}/${String(jalaliParts(dt).day).padStart(2,'0')}`:'';
-    const gregorianCopyValue = dt?`${dt.getFullYear()}/${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')}`:'';
 
     const details = `
       <div class="selected-day">
@@ -1365,11 +1342,6 @@
             <span>${text('تا این تاریخ','Date countdown')}</span>
           </div>
         </div>
-        <div class="calendar-copy-actions">
-          <button type="button" class="calendar-copy-btn" data-copy-calendar="${escapeHtml(jalaliCopyValue)}">${text('کپی تاریخ شمسی','Copy Jalali date')}</button>
-          <button type="button" class="calendar-copy-btn" data-copy-calendar="${escapeHtml(gregorianCopyValue)}">${text('کپی تاریخ میلادی','Copy Gregorian date')}</button>
-        </div>
-
         ${
           dayTasks.length
           ?dayTasks.map(t=>taskRow(t)).join('')
@@ -2966,12 +2938,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   }
 
   document.addEventListener('click',e=>{
-    const calendarCopy = e.target.closest('[data-copy-calendar]');
-    if (calendarCopy) {
-      copyCalendarDate(calendarCopy.dataset.copyCalendar||'');
-      return;
-    }
-
     const nav = e.target.closest('[data-page]');
 
     if (nav) {

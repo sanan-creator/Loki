@@ -704,18 +704,45 @@ body[data-theme][data-theme-mode] .topbar {
 .calendar-countdown.is-past{background:color-mix(in srgb,var(--amber) 9%,var(--panel));border-color:color-mix(in srgb,var(--amber) 24%,transparent)}
 .calendar-countdown.is-past strong{color:var(--amber)}
 .calendar-countdown.is-today{background:color-mix(in srgb,var(--green) 14%,var(--panel))}
-.calendar-copy-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}
-.calendar-copy-btn{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:8px;padding:6px 10px;font-size:10px;transition:.18s}
-.calendar-copy-btn:hover{border-color:var(--green);color:var(--text);background:var(--panel2)}
 @media(max-width:560px){
   .calendar-date-summary{align-items:flex-start;flex-direction:column;gap:10px}
   .calendar-countdown{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:right;min-width:0}
   .calendar-countdown strong{font-size:13px}
-  .calendar-copy-actions{display:grid;grid-template-columns:1fr 1fr}
-  .calendar-copy-btn{min-height:36px}
 }
 
 .calendar-marker-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:9px}
 .calendar-marker-legend span{display:inline-flex;align-items:center;gap:6px}
 .calendar-marker-legend i{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--green)}
 .calendar-marker-legend i.routine-marker{background:var(--amber)}
+
+/* Calendar legend dots follow each selected theme's primary and secondary palette. */
+body[data-theme] .calendar-marker-legend i.task-marker{background:var(--theme-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent) 16%,transparent)}
+body[data-theme] .calendar-marker-legend i.routine-marker{background:var(--theme-accent-2)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent-2) 16%,transparent)}
+
+/* Final calendar polish: countdown and legend indicators inherit the active theme. */
+body[data-theme] .calendar-countdown {
+  background:color-mix(in srgb,var(--theme-accent) 11%,var(--panel2)) !important;
+  border-color:color-mix(in srgb,var(--theme-accent) 32%,var(--line)) !important;
+}
+body[data-theme] .calendar-countdown strong {
+  color:var(--theme-accent) !important;
+}
+body[data-theme] .calendar-countdown.is-past {
+  background:color-mix(in srgb,var(--theme-accent-2) 11%,var(--panel2)) !important;
+  border-color:color-mix(in srgb,var(--theme-accent-2) 34%,var(--line)) !important;
+}
+body[data-theme] .calendar-countdown.is-past strong {
+  color:var(--theme-accent-2) !important;
+}
+body[data-theme] .calendar-countdown.is-today {
+  background:color-mix(in srgb,var(--theme-accent) 16%,var(--panel2)) !important;
+  border-color:color-mix(in srgb,var(--theme-accent) 42%,var(--line)) !important;
+}
+body[data-theme] .calendar-marker-legend i.task-marker {
+  background:var(--theme-accent) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent) 17%,transparent) !important;
+}
+body[data-theme] .calendar-marker-legend i.routine-marker {
+  background:var(--theme-accent-2) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent-2) 17%,transparent) !important;
+}
