@@ -674,3 +674,13 @@ body[data-theme="arctic"][data-theme-mode="dark"] {--bg:#051522;--panel:#0b2334;
 .task-description{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:100px}
 .task-description h3{font-size:12px;margin:0 0 10px;color:var(--text)}
 .task-description p{font-size:13px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--text)}
+
+
+/* A.U.R.A all-theme consistency fix: brand title + top header separator. */
+body[data-theme][data-theme-mode] .brand-copy > b {
+  color:#ffffff !important;
+  text-shadow:0 1px 5px rgba(0,0,0,.38) !important;
+}
+body[data-theme][data-theme-mode] .topbar {
+  border-bottom-color:color-mix(in srgb,var(--theme-accent) 28%,var(--line)) !important;
+}
