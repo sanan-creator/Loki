@@ -928,3 +928,222 @@ body[data-theme][data-theme-mode] .empty {border-color:var(--line)!important;col
 body[data-theme][data-theme-mode] .stat:after,
 body[data-theme][data-theme-mode] .pulse {box-shadow:none!important}
 body[data-theme][data-theme-mode] .modal::backdrop {background:rgba(0,0,0,.55)!important;backdrop-filter:blur(3px)}
+
+
+/* =========================================================
+   A.U.R.A — SOLID COLOR COMPOSITION / NO CARD GLOW
+   Theme-only visual override. Cards are flat, color-blocked surfaces.
+   The only glow is a restrained text treatment on the brand wordmark.
+   ========================================================= */
+
+body[data-theme][data-theme-mode] {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+/* Remove decorative light, halos, inset shine and glass effects. */
+body[data-theme][data-theme-mode] .stat,
+body[data-theme][data-theme-mode] .panel,
+body[data-theme][data-theme-mode] .task-card,
+body[data-theme][data-theme-mode] .routine-card,
+body[data-theme][data-theme-mode] .calendar-wrap,
+body[data-theme][data-theme-mode] .assistant-box,
+body[data-theme][data-theme-mode] .setting-card,
+body[data-theme][data-theme-mode] .task-row,
+body[data-theme][data-theme-mode] .quick-action,
+body[data-theme][data-theme-mode] .theme-option,
+body[data-theme][data-theme-mode] .date-chip,
+body[data-theme][data-theme-mode] .calendar-grid .day,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day,
+body[data-theme][data-theme-mode] .weekday-picks label {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Main canvas: one deep/soft family color; panels: a separate solid family color. */
+body[data-theme="loki"][data-theme-mode="dark"] {
+  --bg:#08150f; --panel:#173b2a; --panel2:#204b35; --surface-soft:#28563d; --surface-strong:#326b4b;
+  --field-bg:#10291c; --line:rgba(164,210,177,.24);
+}
+body[data-theme="loki"][data-theme-mode="light"] {
+  --bg:#e8f1e9; --panel:#c9dfce; --panel2:#b7d3bf; --surface-soft:#d6e7da; --surface-strong:#a9cbb2;
+  --field-bg:#f6faf7; --line:rgba(39,94,57,.24);
+}
+body[data-theme="spider"][data-theme-mode="dark"] {
+  --bg:#0b0d18; --panel:#391329; --panel2:#172b4b; --surface-soft:#482039; --surface-strong:#263f66;
+  --field-bg:#151625; --line:rgba(220,70,92,.25);
+}
+body[data-theme="spider"][data-theme-mode="light"] {
+  --bg:#f1edf2; --panel:#e6cbd5; --panel2:#cbd8e9; --surface-soft:#f0dce3; --surface-strong:#b9cce4;
+  --field-bg:#fffafd; --line:rgba(94,35,65,.23);
+}
+body[data-theme="cyber"][data-theme-mode="dark"] {
+  --bg:#10091a; --panel:#3b2055; --panel2:#542b69; --surface-soft:#48245e; --surface-strong:#693579;
+  --field-bg:#1d102b; --line:rgba(218,105,202,.25);
+}
+body[data-theme="cyber"][data-theme-mode="light"] {
+  --bg:#f4edf7; --panel:#e1cce9; --panel2:#d2b7e0; --surface-soft:#ebd9f0; --surface-strong:#c7a4d8;
+  --field-bg:#fffaff; --line:rgba(103,54,132,.22);
+}
+body[data-theme="obsidian"][data-theme-mode="dark"] {
+  --bg:#100e0c; --panel:#3a2a1e; --panel2:#56402b; --surface-soft:#493522; --surface-strong:#715236;
+  --field-bg:#1b1712; --line:rgba(211,163,99,.25);
+}
+body[data-theme="obsidian"][data-theme-mode="light"] {
+  --bg:#f0ebe1; --panel:#dfd0b8; --panel2:#cbb391; --surface-soft:#e8dcc9; --surface-strong:#bea27a;
+  --field-bg:#fffdf8; --line:rgba(111,78,43,.23);
+}
+body[data-theme="arctic"][data-theme-mode="dark"] {
+  --bg:#071827; --panel:#123b58; --panel2:#1b5274; --surface-soft:#194866; --surface-strong:#286789;
+  --field-bg:#0d2a40; --line:rgba(117,204,236,.25);
+}
+body[data-theme="arctic"][data-theme-mode="light"] {
+  --bg:#e9f3f8; --panel:#c9e0eb; --panel2:#b5d4e3; --surface-soft:#d8eaf2; --surface-strong:#a8ccdc;
+  --field-bg:#f9fdff; --line:rgba(38,105,139,.23);
+}
+
+/* Solid panels, no gradients, no glowing top edges. */
+body[data-theme][data-theme-mode] .stat,
+body[data-theme][data-theme-mode] .panel,
+body[data-theme][data-theme-mode] .task-card,
+body[data-theme][data-theme-mode] .routine-card,
+body[data-theme][data-theme-mode] .calendar-wrap,
+body[data-theme][data-theme-mode] .assistant-box,
+body[data-theme][data-theme-mode] .setting-card {
+  background:var(--panel) !important;
+  border:1px solid var(--line) !important;
+  border-radius:16px !important;
+  box-shadow:none !important;
+}
+body[data-theme][data-theme-mode] .task-row,
+body[data-theme][data-theme-mode] .quick-action,
+body[data-theme][data-theme-mode] .date-chip,
+body[data-theme][data-theme-mode] .calendar-grid .day,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day,
+body[data-theme][data-theme-mode] .weekday-picks label,
+body[data-theme][data-theme-mode] .theme-option {
+  background:var(--surface-soft) !important;
+  border:1px solid var(--line) !important;
+  border-radius:11px !important;
+}
+body[data-theme][data-theme-mode] .sidebar {
+  background:var(--panel2) !important;
+  border-color:var(--line) !important;
+  box-shadow:none !important;
+}
+body[data-theme][data-theme-mode] .topbar,
+body[data-theme][data-theme-mode] .profile,
+body[data-theme][data-theme-mode] .panel-head,
+body[data-theme][data-theme-mode] .calendar-head,
+body[data-theme][data-theme-mode] .setting-row {
+  background:transparent !important;
+  border-color:var(--line) !important;
+}
+
+/* Theme colors are distributed by role, not by glow. */
+body[data-theme][data-theme-mode] .stat:nth-child(4n+1) {background:var(--panel)!important;border-inline-start:4px solid var(--tone-1)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(4n+2) {background:var(--panel)!important;border-inline-start:4px solid var(--tone-2)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(4n+3) {background:var(--panel)!important;border-inline-start:4px solid var(--tone-3)!important}
+body[data-theme][data-theme-mode] .stat:nth-child(4n+4) {background:var(--panel)!important;border-inline-start:4px solid var(--tone-5)!important}
+body[data-theme][data-theme-mode] .task-row:nth-child(3n+1),
+body[data-theme][data-theme-mode] .quick-action:nth-child(3n+1) {border-inline-start:3px solid var(--tone-1)!important}
+body[data-theme][data-theme-mode] .task-row:nth-child(3n+2),
+body[data-theme][data-theme-mode] .quick-action:nth-child(3n+2) {border-inline-start:3px solid var(--tone-2)!important}
+body[data-theme][data-theme-mode] .task-row:nth-child(3n+3),
+body[data-theme][data-theme-mode] .quick-action:nth-child(3n+3) {border-inline-start:3px solid var(--tone-3)!important}
+
+body[data-theme][data-theme-mode] .nav-item.active {
+  background:var(--surface-strong)!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+  border:1px solid var(--line)!important;
+}
+body[data-theme][data-theme-mode] .stat-icon,
+body[data-theme][data-theme-mode] .routine-time,
+body[data-theme][data-theme-mode] .text-link,
+body[data-theme][data-theme-mode] .quick-action span {color:var(--tone-3)!important}
+body[data-theme][data-theme-mode] .tag {background:var(--surface-strong)!important;color:var(--tone-3)!important}
+body[data-theme][data-theme-mode] .tag.high {background:var(--tone-2)!important;color:#fff!important}
+body[data-theme][data-theme-mode] .tag.urgent {background:var(--tone-3)!important;color:#fff!important}
+
+/* Brand identity: white wordmark with a restrained text-only glow. */
+body[data-theme][data-theme-mode] .brand b {
+  color:#fff !important;
+  text-shadow:0 0 7px color-mix(in srgb,var(--tone-5) 48%,transparent),
+              0 1px 2px rgba(0,0,0,.65) !important;
+}
+body[data-theme][data-theme-mode] .brand,
+body[data-theme][data-theme-mode] .brand * {filter:none!important}
+body[data-theme][data-theme-mode] .topbar h1,
+body[data-theme][data-theme-mode] .welcome h2 {
+  color:#fff!important;
+  background:var(--tone-1)!important;
+  display:inline-block!important;
+  padding:6px 12px!important;
+  border-radius:9px!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.45)!important;
+}
+body[data-theme][data-theme-mode] .panel-head h3,
+body[data-theme][data-theme-mode] .calendar-head h3,
+body[data-theme][data-theme-mode] .setting-card h3 {
+  color:var(--tone-2)!important;
+  text-shadow:none!important;
+}
+
+/* Controls remain crisp and flat; only text gets emphasis. */
+body[data-theme][data-theme-mode] .icon-btn,
+body[data-theme][data-theme-mode] .secondary-btn,
+body[data-theme][data-theme-mode] .mini-btn,
+body[data-theme][data-theme-mode] .month-controls button,
+body[data-theme][data-theme-mode] .suggestions button,
+body[data-theme][data-theme-mode] .theme-mode-switch button {
+  background:var(--surface-soft)!important;
+  border:1px solid var(--line)!important;
+  box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .primary-btn {
+  background:var(--tone-1)!important;
+  color:#fff!important;
+  border:1px solid var(--tone-3)!important;
+  box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .theme-option.selected,
+body[data-theme][data-theme-mode] .theme-mode-switch button.active {
+  background:var(--surface-strong)!important;
+  border:1px solid var(--tone-3)!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .calendar-grid .day.today,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day.today {
+  background:var(--tone-1)!important;
+  border:1px solid var(--tone-3)!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .calendar-grid .day:hover,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day:hover,
+body[data-theme][data-theme-mode] .icon-btn:hover,
+body[data-theme][data-theme-mode] .secondary-btn:hover,
+body[data-theme][data-theme-mode] .mini-btn:hover,
+body[data-theme][data-theme-mode] .month-controls button:hover,
+body[data-theme][data-theme-mode] .suggestions button:hover {
+  background:var(--surface-strong)!important;
+  border-color:var(--tone-3)!important;
+  transform:translateY(-1px);
+  box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .assistant-orb {
+  background:var(--tone-1)!important;
+  border:2px solid var(--tone-3)!important;
+  box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] input:focus,
+body[data-theme][data-theme-mode] textarea:focus,
+body[data-theme][data-theme-mode] select:focus {
+  border-color:var(--tone-3)!important;
+  box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .stat:after,
+body[data-theme][data-theme-mode] .pulse {box-shadow:none!important}
