@@ -661,3 +661,259 @@ body[data-theme="cyber"][data-theme-mode="dark"] {--bg:#0c0617;--panel:#170d27;-
 body[data-theme="obsidian"][data-theme-mode="dark"] {--bg:#090909;--panel:#141311;--panel2:#211e19;--surface-soft:#2a261f;--surface-strong:#403725}
 body[data-theme="arctic"][data-theme-mode="dark"] {--bg:#051522;--panel:#0b2334;--panel2:#123247;--surface-soft:#174158;--surface-strong:#205a75}
 @media(prefers-reduced-motion:reduce){body[data-theme][data-theme-mode] *,body[data-theme][data-theme-mode] *::before,body[data-theme][data-theme-mode] *::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* ==========================================================
+   A.U.R.A — FINAL APPROVED PALETTES (release v24)
+   Unified surfaces, balanced accents, no cross-theme color bleed.
+   ========================================================== */
+body[data-theme][data-theme-mode] {
+  color:var(--text)!important;
+  background:var(--bg)!important;
+  accent-color:var(--theme-accent)!important;
+}
+
+/* Loki — deep emerald, forest green and muted antique gold. */
+body[data-theme="loki"][data-theme-mode="dark"] {
+  --bg:#071511; --panel:#0d2119; --panel2:#132b20;
+  --surface-soft:#193729; --surface-strong:#244a36; --field-bg:#0b1b14;
+  --line:rgba(121,91,45,.25); --text:#f0f4f0; --muted:#a1b4a8;
+  --theme-accent:#14513b; --theme-accent-2:#795b2d;
+  --green:#267454; --green2:#795b2d; --theme-glow:rgba(20,81,59,.18);
+  --on-accent:#fff;
+}
+body[data-theme="loki"][data-theme-mode="light"] {
+  --bg:#edf2ee; --panel:#fbfcfa; --panel2:#e5ece7;
+  --surface-soft:#dce7df; --surface-strong:#cbd9cf; --field-bg:#f8faf8;
+  --line:rgba(20,81,59,.17); --text:#182b21; --muted:#607568;
+  --theme-accent:#14513b; --theme-accent-2:#795b2d;
+  --green:#176345; --green2:#795b2d; --theme-glow:rgba(20,81,59,.12);
+  --on-accent:#fff;
+}
+
+/* Spider — red and black lead; navy, blue and burgundy remain supporting colors. */
+body[data-theme="spider"][data-theme-mode="dark"] {
+  --bg:#090a0d; --panel:#11151d; --panel2:#171e2b;
+  --surface-soft:#202a3c; --surface-strong:#2b3548; --field-bg:#0d1118;
+  --line:rgba(215,25,50,.24); --text:#f4f5f7; --muted:#aab3c1;
+  --theme-accent:#d71932; --theme-accent-2:#1769c2;
+  --green:#d71932; --green2:#1769c2; --theme-glow:rgba(215,25,50,.18);
+  --on-accent:#fff; --theme-burgundy:#651326;
+}
+body[data-theme="spider"][data-theme-mode="light"] {
+  --bg:#f0f1f4; --panel:#fbfbfc; --panel2:#e7e9ee;
+  --surface-soft:#dce0e8; --surface-strong:#cbd1dc; --field-bg:#f8f9fb;
+  --line:rgba(101,19,38,.19); --text:#17191f; --muted:#626b79;
+  --theme-accent:#c51d35; --theme-accent-2:#205fAD;
+  --green:#c51d35; --green2:#205fad; --theme-glow:rgba(197,29,53,.12);
+  --on-accent:#fff; --theme-burgundy:#651326;
+}
+
+/* Theme 1 — layered deep purple and violet, never magenta-pink. */
+body[data-theme="cyber"][data-theme-mode="dark"] {
+  --bg:#120d1b; --panel:#1c1428; --panel2:#2a1d3a;
+  --surface-soft:#352448; --surface-strong:#44305b; --field-bg:#171020;
+  --line:rgba(130,81,160,.25); --text:#f3eff7; --muted:#b6a8c5;
+  --theme-accent:#8251a0; --theme-accent-2:#63347f;
+  --green:#9568b0; --green2:#63347f; --theme-glow:rgba(130,81,160,.19);
+  --on-accent:#fff;
+}
+body[data-theme="cyber"][data-theme-mode="light"] {
+  --bg:#f1edf4; --panel:#fcfafc; --panel2:#e9e2ef;
+  --surface-soft:#ded3e7; --surface-strong:#d0c1dc; --field-bg:#faf8fb;
+  --line:rgba(99,52,127,.18); --text:#2c2036; --muted:#756582;
+  --theme-accent:#70418c; --theme-accent-2:#593174;
+  --green:#70418c; --green2:#593174; --theme-glow:rgba(112,65,140,.12);
+  --on-accent:#fff;
+}
+
+/* Theme 2 — black and charcoal with restrained burnt amber. */
+body[data-theme="obsidian"][data-theme-mode="dark"] {
+  --bg:#090a0c; --panel:#141619; --panel2:#1d2023;
+  --surface-soft:#282c30; --surface-strong:#353a3f; --field-bg:#101214;
+  --line:rgba(169,103,22,.25); --text:#f2f1ed; --muted:#b1aaa0;
+  --theme-accent:#a96716; --theme-accent-2:#c18a35;
+  --green:#b47725; --green2:#8b5a19; --theme-glow:rgba(169,103,22,.18);
+  --on-accent:#fff;
+}
+body[data-theme="obsidian"][data-theme-mode="light"] {
+  --bg:#f0eee9; --panel:#fcfbf8; --panel2:#e9e5dd;
+  --surface-soft:#ded8cc; --surface-strong:#d0c7b8; --field-bg:#faf9f6;
+  --line:rgba(135,80,14,.20); --text:#29251f; --muted:#746b5e;
+  --theme-accent:#87500e; --theme-accent-2:#a96716;
+  --green:#87500e; --green2:#a96716; --theme-glow:rgba(135,80,14,.12);
+  --on-accent:#fff;
+}
+
+/* Theme 3 — arctic ice blue, navy, black and crisp white. */
+body[data-theme="arctic"][data-theme-mode="dark"] {
+  --bg:#080d14; --panel:#101e32; --panel2:#192b40;
+  --surface-soft:#203950; --surface-strong:#284765; --field-bg:#0c1726;
+  --line:rgba(131,185,216,.23); --text:#e4edf3; --muted:#a4b8c8;
+  --theme-accent:#83b9d8; --theme-accent-2:#284765;
+  --green:#83b9d8; --green2:#47799a; --theme-glow:rgba(131,185,216,.17);
+  --on-accent:#081522;
+}
+body[data-theme="arctic"][data-theme-mode="light"] {
+  --bg:#edf2f6; --panel:#fbfcfd; --panel2:#e2e9f0;
+  --surface-soft:#d5e0e9; --surface-strong:#c3d3e0; --field-bg:#f8fafc;
+  --line:rgba(40,71,101,.18); --text:#172536; --muted:#62798c;
+  --theme-accent:#47799a; --theme-accent-2:#284765;
+  --green:#47799a; --green2:#284765; --theme-glow:rgba(71,121,154,.12);
+  --on-accent:#fff;
+}
+
+/* Shared component finish: consistent cards, clean edges, restrained effects. */
+body[data-theme][data-theme-mode] .sidebar {
+  background:var(--panel)!important; border-color:var(--line)!important;
+  box-shadow:1px 0 0 color-mix(in srgb,var(--theme-accent) 7%,transparent)!important;
+}
+body[data-theme][data-theme-mode] .stat,
+body[data-theme][data-theme-mode] .panel,
+body[data-theme][data-theme-mode] .task-card,
+body[data-theme][data-theme-mode] .routine-card,
+body[data-theme][data-theme-mode] .calendar-wrap,
+body[data-theme][data-theme-mode] .assistant-box,
+body[data-theme][data-theme-mode] .setting-card {
+  background:var(--panel)!important; color:var(--text)!important;
+  border:1px solid var(--line)!important; box-shadow:0 8px 24px rgba(0,0,0,.09)!important;
+  backdrop-filter:none!important;
+}
+body[data-theme][data-theme-mode] .task-row,
+body[data-theme][data-theme-mode] .day,
+body[data-theme][data-theme-mode] .calendar-grid .day,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day,
+body[data-theme][data-theme-mode] .quick-action,
+body[data-theme][data-theme-mode] .weekday-picks label,
+body[data-theme][data-theme-mode] .date-chip,
+body[data-theme][data-theme-mode] .theme-option {
+  background:var(--panel2)!important; color:var(--text)!important; border-color:var(--line)!important;
+}
+body[data-theme][data-theme-mode] .icon-btn,
+body[data-theme][data-theme-mode] .secondary-btn,
+body[data-theme][data-theme-mode] .mini-btn,
+body[data-theme][data-theme-mode] .month-controls button,
+body[data-theme][data-theme-mode] .suggestions button {
+  background:var(--surface-soft)!important; color:var(--text)!important;
+  border:1px solid var(--line)!important; box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .nav-item {color:var(--muted)!important}
+body[data-theme][data-theme-mode] .nav-item:hover {background:var(--panel2)!important;color:var(--text)!important}
+body[data-theme][data-theme-mode] .nav-item.active {
+  background:color-mix(in srgb,var(--theme-accent) 15%,var(--panel2))!important;
+  color:var(--text)!important; box-shadow:inset -3px 0 var(--theme-accent)!important;
+}
+html[dir="ltr"] body[data-theme][data-theme-mode] .nav-item.active {box-shadow:inset 3px 0 var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .nav-item.active>span:first-child,
+body[data-theme][data-theme-mode] .stat-icon,
+body[data-theme][data-theme-mode] .routine-time,
+body[data-theme][data-theme-mode] .text-link,
+body[data-theme][data-theme-mode] .quick-action span {color:var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .primary-btn {
+  background:var(--theme-accent)!important; color:var(--on-accent)!important;
+  border:1px solid color-mix(in srgb,var(--theme-accent) 78%,white)!important;
+  box-shadow:0 5px 14px var(--theme-glow)!important;
+}
+body[data-theme][data-theme-mode] .primary-btn:hover {filter:brightness(1.08);transform:translateY(-1px)}
+body[data-theme][data-theme-mode] input,
+body[data-theme][data-theme-mode] textarea,
+body[data-theme][data-theme-mode] select,
+body[data-theme][data-theme-mode] .search,
+body[data-theme][data-theme-mode] .filter-select,
+body[data-theme][data-theme-mode] .field input,
+body[data-theme][data-theme-mode] .field textarea,
+body[data-theme][data-theme-mode] .field select {
+  background:var(--field-bg)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+body[data-theme][data-theme-mode] input:focus,
+body[data-theme][data-theme-mode] textarea:focus,
+body[data-theme][data-theme-mode] select:focus {border-color:var(--theme-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent) 17%,transparent)!important}
+body[data-theme][data-theme-mode] .brand-mark,
+body[data-theme][data-theme-mode] .profile .avatar {
+  background:#080a0d!important;border:1px solid var(--line)!important;box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .assistant-orb {
+  background:var(--panel2)!important;border:1px solid var(--line)!important;box-shadow:none!important;
+}
+body[data-theme][data-theme-mode] .bubble.bot {background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+body[data-theme][data-theme-mode] .bubble.user {background:var(--theme-accent)!important;color:var(--on-accent)!important}
+body[data-theme][data-theme-mode] .tag {background:color-mix(in srgb,var(--theme-accent) 14%,var(--panel2))!important;color:var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .tag.high {background:rgba(169,103,22,.16)!important;color:var(--theme-accent-2)!important}
+body[data-theme][data-theme-mode] .tag.urgent {background:rgba(215,25,50,.14)!important;color:#d71932!important}
+body[data-theme][data-theme-mode] .routine-timebox {background:var(--surface-soft)!important;color:var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .task-check:checked {background:var(--theme-accent)!important;border-color:var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .task-check:checked:after {color:var(--on-accent)!important}
+body[data-theme][data-theme-mode] .day.today {border-color:var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .day.today .day-num,
+body[data-theme][data-theme-mode] .calendar-grid.week-mode .week-day.today strong {background:var(--theme-accent)!important;color:var(--on-accent)!important}
+body[data-theme][data-theme-mode] .day-markers i {background:var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .day-markers i.routine {background:var(--theme-accent-2)!important}
+body[data-theme][data-theme-mode] .empty {border-color:var(--line)!important;color:var(--muted)!important}
+body[data-theme][data-theme-mode] .empty b {color:var(--text)!important}
+body[data-theme][data-theme-mode] .done .task-title {color:var(--muted)!important}
+body[data-theme][data-theme-mode] .modal {background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+body[data-theme][data-theme-mode] .toast {background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+body[data-theme][data-theme-mode] footer {border-color:var(--line)!important;color:var(--muted)!important}
+body[data-theme][data-theme-mode] .theme-option.selected {border-color:var(--theme-accent)!important;background:var(--surface-soft)!important}
+body[data-theme][data-theme-mode] .theme-option-copy small {color:var(--muted)!important}
+body[data-theme][data-theme-mode] .theme-mode-switch button.active {background:var(--theme-accent)!important;color:var(--on-accent)!important;border-color:var(--theme-accent)!important}
+body[data-theme][data-theme-mode] .pulse,
+body[data-theme][data-theme-mode] .profile-dot {background:var(--theme-accent)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--theme-accent) 15%,transparent)!important}
+
+/* Theme picker swatches reflect the approved five identities. */
+.theme-loki .theme-swatch{background:#071511!important;border-color:#795b2d!important}
+.theme-loki .theme-swatch i:nth-child(1){background:#0d3025!important}
+.theme-loki .theme-swatch i:nth-child(2){background:#14513b!important}
+.theme-loki .theme-swatch i:nth-child(3){background:#795b2d!important}
+.theme-spider .theme-swatch{background:#090a0d!important;border-color:#d71932!important}
+.theme-spider .theme-swatch i:nth-child(1){background:#d71932!important}
+.theme-spider .theme-swatch i:nth-child(2){background:#1769c2!important}
+.theme-spider .theme-swatch i:nth-child(3){background:#651326!important}
+.theme-cyber .theme-swatch{background:#120d1b!important;border-color:#8251a0!important}
+.theme-cyber .theme-swatch i:nth-child(1){background:#3b2054!important}
+.theme-cyber .theme-swatch i:nth-child(2){background:#63347f!important}
+.theme-cyber .theme-swatch i:nth-child(3){background:#8251a0!important}
+.theme-obsidian .theme-swatch{background:#090a0c!important;border-color:#a96716!important}
+.theme-obsidian .theme-swatch i:nth-child(1){background:#191a1b!important}
+.theme-obsidian .theme-swatch i:nth-child(2){background:#a96716!important}
+.theme-obsidian .theme-swatch i:nth-child(3){background:#c18a35!important}
+.theme-arctic .theme-swatch{background:#080d14!important;border-color:#83b9d8!important}
+.theme-arctic .theme-swatch i:nth-child(1){background:#101e32!important}
+.theme-arctic .theme-swatch i:nth-child(2){background:#284765!important}
+.theme-arctic .theme-swatch i:nth-child(3){background:#83b9d8!important}
+
+@media(max-width:650px){
+  body[data-theme][data-theme-mode] .sidebar {background:var(--panel)!important}
+  body[data-theme][data-theme-mode] .topbar {border-color:var(--line)!important}
+}
+
+body[data-theme][data-theme-mode="dark"] { color-scheme:dark; }
+body[data-theme][data-theme-mode="light"] { color-scheme:light; }
+
+/* Final legibility pass for labels and secondary interface text. */
+body[data-theme][data-theme-mode] .brand small,
+body[data-theme][data-theme-mode] .profile small,
+body[data-theme][data-theme-mode] .storage-state,
+body[data-theme][data-theme-mode] .stat .sub,
+body[data-theme][data-theme-mode] .welcome p,
+body[data-theme][data-theme-mode] .welcome-mark,
+body[data-theme][data-theme-mode] .routine-mini small,
+body[data-theme][data-theme-mode] .task-meta,
+body[data-theme][data-theme-mode] .weekday,
+body[data-theme][data-theme-mode] .week-day-name,
+body[data-theme][data-theme-mode] .week-day-count,
+body[data-theme][data-theme-mode] .theme-sync-note {color:var(--muted)!important}
+body[data-theme][data-theme-mode] .nav-item em {
+  background:var(--surface-soft)!important;color:var(--theme-accent)!important;
+}
+body[data-theme][data-theme-mode] .routine-mini {border-color:var(--line)!important}
+body[data-theme][data-theme-mode] .routine-mini b,
+body[data-theme][data-theme-mode] .panel-head h3,
+body[data-theme][data-theme-mode] .calendar-head h3,
+body[data-theme][data-theme-mode] .welcome h2,
+body[data-theme][data-theme-mode] .topbar h1 {color:var(--text)!important}
+body[data-theme][data-theme-mode] .welcome-mark {border-color:var(--line)!important;background:var(--panel2)!important}
+body[data-theme][data-theme-mode] .eyebrow,
+body[data-theme][data-theme-mode] .nav-label {color:var(--muted)!important}
+
+:root {--bg:#071511;--panel:#0d2119;--panel2:#132b20;--line:rgba(121,91,45,.25);--text:#f0f4f0;--muted:#a1b4a8;--green:#14513b;--green2:#795b2d;--amber:#795b2d;--shadow:0 22px 70px rgba(0,0,0,.24)}
