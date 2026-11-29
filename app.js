@@ -152,11 +152,11 @@
     document.body.classList.toggle('light', mode === 'light');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.content = ({
-      loki: mode === 'dark' ? '#071511' : '#eef3ee',
-      spider: mode === 'dark' ? '#090a0d' : '#f0f1f4',
-      cyber: mode === 'dark' ? '#100b18' : '#f3eff6',
-      obsidian: mode === 'dark' ? '#090a0b' : '#f2f0eb',
-      arctic: mode === 'dark' ? '#080e16' : '#edf2f5'
+      loki: mode === 'dark' ? '#07110e' : '#eef2ed',
+      spider: mode === 'dark' ? '#08090d' : '#f1f2f4',
+      cyber: mode === 'dark' ? '#120b1b' : '#f2edf5',
+      obsidian: mode === 'dark' ? '#08090a' : '#f2f0eb',
+      arctic: mode === 'dark' ? '#080d14' : '#edf3f7'
     })[themeId];
   }
 
@@ -1177,20 +1177,9 @@
     `;
   }
 
-  let lastObservedCalendarToday = dateKey(new Date());
-
   function calendarPage() {
-    const now = new Date();
-    now.setHours(12,0,0,0);
-    const today = dateKey(now);
-    // If the app remains open across midnight, advance the calendar only when
-    // the user was still viewing the previous current day (not a manually chosen date).
-    if (today !== lastObservedCalendarToday && selectedDate === lastObservedCalendarToday) {
-      selectedDate = today;
-      monthCursor = new Date(now);
-    }
-    lastObservedCalendarToday = today;
-    const selected = parseKey(selectedDate)||new Date(now);
+    const selected = parseKey(selectedDate)||new Date();
+    const today = dateKey(new Date());
     const anchor = calendarView==='month'?monthCursor:selected;
 
     const p = jalaliParts(anchor);
@@ -1247,9 +1236,6 @@
           <button
             class="day ${isToday?'today':''} ${isSelected?'selected':''}"
             data-date="${key}"
-            ${isToday?'aria-current="date"':''}
-            aria-label="${jalaliLabel(dt)}${isToday?' — '+text('امروز','Today'):''}"
-            title="${isToday?text('امروز','Today'):jalaliLabel(dt)}"
           >
             <span class="day-num">${displayDayNumber(dt)}</span>
 
@@ -1280,9 +1266,6 @@
           <button
             class="week-day ${key===today?'today':''} ${key===selectedDate?'selected':''}"
             data-date="${key}"
-            ${key===today?'aria-current="date"':''}
-            aria-label="${jalaliLabel(dt)}${key===today?' — '+text('امروز','Today'):''}"
-            title="${key===today?text('امروز','Today'):jalaliLabel(dt)}"
           >
             <span class="week-day-name">
               ${
@@ -2935,10 +2918,8 @@ function accountSettingsCard() {
       const delta = Number(period.dataset.period);
 
       if (delta===0) {
-        const now = new Date();
-        now.setHours(12,0,0,0);
-        selectedDate = dateKey(now);
-        monthCursor = new Date(now);
+        selectedDate = dateKey(new Date());
+        monthCursor = new Date();
 
       } else if (calendarView==='month') {
         monthCursor = shiftJalaliMonth(monthCursor,delta);
