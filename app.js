@@ -1184,6 +1184,52 @@
     `;
   }
 
+
+  function calendarDayNumber(date) {
+    return Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
+  }
+
+  function gregorianLabel(date) {
+    const locale = settings.language==='fa'?'fa-IR-u-ca-gregory':'en-US-u-ca-gregory';
+    return new Intl.DateTimeFormat(locale,{
+      year:'numeric',
+      month:'long',
+      day:'numeric',
+      calendar:'gregory'
+    }).format(date);
+  }
+
+  function calendarCountdownLabel(date) {
+    const difference = calendarDayNumber(date)-calendarDayNumber(new Date());
+    const number = new Intl.NumberFormat(settings.language==='fa'?'fa-IR':'en-US').format(Math.abs(difference));
+
+    if (difference===0) return text('امروز','Today');
+    if (difference>0) return text(`${number} روز مانده`,` ${number} days remaining`);
+    return text(`${number} روز گذشته`,` ${number} days ago`);
+  }
+
+  async function copyCalendarDate(value) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const field = document.createElement('textarea');
+        field.value = value;
+        field.setAttribute('readonly','');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('Clipboard unavailable');
+      }
+      showToast(text('تاریخ کپی شد.','Date copied.'));
+    } catch {
+      showToast(text('کپی تاریخ انجام نشد.','Could not copy date.'));
+    }
+  }
+
   function calendarPage() {
     const selected = parseKey(selectedDate)||new Date();
     const today = dateKey(new Date());
@@ -1301,10 +1347,28 @@
     const dayTasks = tasks.filter(t=>t.date===selectedDate);
     const dayRoutines = routines.filter(r=>routineMatches(r,dt||new Date()));
     const dayHeading = dt?jalaliLabel(dt):'';
+    const gregorianHeading = dt?gregorianLabel(dt):'';
+    const countdownHeading = dt?calendarCountdownLabel(dt):'';
+    const jalaliCopyValue = dt?`${jalaliParts(dt).year}/${String(jalaliParts(dt).month).padStart(2,'0')}/${String(jalaliParts(dt).day).padStart(2,'0')}`:'';
+    const gregorianCopyValue = dt?`${dt.getFullYear()}/${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')}`:'';
 
     const details = `
       <div class="selected-day">
-        <h4>${dayHeading}</h4>
+        <div class="calendar-date-summary">
+          <div class="calendar-date-heading">
+            <span class="calendar-summary-caption">${text('تاریخ انتخاب‌شده','SELECTED DATE')}</span>
+            <h4>${dayHeading}</h4>
+            <div class="calendar-gregorian-date">${gregorianHeading}</div>
+          </div>
+          <div class="calendar-countdown ${dt&&calendarDayNumber(dt)===calendarDayNumber(new Date())?'is-today':dt&&calendarDayNumber(dt)<calendarDayNumber(new Date())?'is-past':'is-future'}">
+            <strong>${countdownHeading}</strong>
+            <span>${text('تا این تاریخ','Date countdown')}</span>
+          </div>
+        </div>
+        <div class="calendar-copy-actions">
+          <button type="button" class="calendar-copy-btn" data-copy-calendar="${escapeHtml(jalaliCopyValue)}">${text('کپی تاریخ شمسی','Copy Jalali date')}</button>
+          <button type="button" class="calendar-copy-btn" data-copy-calendar="${escapeHtml(gregorianCopyValue)}">${text('کپی تاریخ میلادی','Copy Gregorian date')}</button>
+        </div>
 
         ${
           dayTasks.length
@@ -1361,6 +1425,10 @@
               .join('')
           }
           ${grid}
+        </div>
+        <div class="calendar-marker-legend">
+          <span><i class="task-marker"></i>${text('دارای کار','Has tasks')}</span>
+          <span><i class="routine-marker"></i>${text('دارای روتین','Has routines')}</span>
         </div>
 
         ${details}
@@ -2898,6 +2966,12 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   }
 
   document.addEventListener('click',e=>{
+    const calendarCopy = e.target.closest('[data-copy-calendar]');
+    if (calendarCopy) {
+      copyCalendarDate(calendarCopy.dataset.copyCalendar||'');
+      return;
+    }
+
     const nav = e.target.closest('[data-page]');
 
     if (nav) {
