@@ -788,12 +788,18 @@
     })[c]||c;
   }
 
+  function priorityKey(p) {
+    if (p==='high') return 'urgent'; // compatibility with tasks saved in older versions
+    return ['low','normal','urgent'].includes(p) ? p : 'normal';
+  }
+
   function priorityName(p) {
     return ({
+      low:text('کم','Low'),
       normal:text('معمولی','Normal'),
-      high:text('بالا','High'),
-      urgent:text('ضروری','Urgent')
-    })[p]||p;
+      urgent:text('ضروری','Urgent'),
+      high:text('ضروری','Urgent')
+    })[p]||text('معمولی','Normal');
   }
 
   function applyLanguage() {
@@ -859,9 +865,10 @@
   }
 
   function taskRow(t,card=false) {
+    const taskPriority = priorityKey(t.priority);
 
     return `
-      <div class="${card?'task-card':'task-row'} ${t.done?'done':''}">
+      <div class="${card?'task-card':'task-row'} ${t.done?'done':''}" data-task-detail="${t.id}" title="${text('برای دیدن توضیحات ضربه بزنید','Tap to view task details')}">
         <input
           class="task-check"
           type="checkbox"
@@ -2508,6 +2515,30 @@ function accountSettingsCard() {
     $('#jalaliDatePicker')._setDate(value||'');
   }
 
+  function openTaskDetails(id) {
+    const item = tasks.find(t=>String(t.id)===String(id));
+    if (!item) return;
+
+    const priority = priorityKey(item.priority);
+    $('#taskDetailTitle').textContent = item.title || text('بدون عنوان','Untitled');
+    $('#taskDetailDescriptionLabel').textContent = text('توضیحات','Description');
+    $('#taskDetailCloseLabel').textContent = text('بستن','Close');
+    $('#taskDetailEdit').textContent = text('ویرایش کار','Edit task');
+    $('#taskDetailCategory').textContent = catName(item.category);
+    $('#taskDetailPriority').textContent = priorityName(priority);
+    $('#taskDetailPriority').className = `tag ${priority}`;
+    $('#taskDetailDate').textContent = item.date
+      ? jalaliLabel(parseKey(item.date),false)
+      : text('بدون تاریخ','No date');
+    $('#taskDetailTime').textContent = item.time
+      ? fmtTime(item.time)
+      : text('بدون ساعت','No time');
+    $('#taskDetailNotes').textContent = (item.notes||'').trim()
+      || text('برای این کار توضیحی ثبت نشده است.','No description has been added for this task.');
+    $('#taskDetailEdit').dataset.editTask = item.id;
+    $('#taskDetailDialog').showModal();
+  }
+
   function openModal(kind,id=null,prefill=null) {
     const isRoutine = kind==='routine';
 
@@ -2530,7 +2561,7 @@ function accountSettingsCard() {
     $('#itemTitle').value = item?.title||'';
     $('#itemNotes').value = item?.notes||'';
     $('#itemCategory').value = item?.category||'personal';
-    $('#itemPriority').value = item?.priority||'normal';
+    $('#itemPriority').value = priorityKey(item?.priority||'normal');
 
     $('#itemDate').value =
       item?.date||(prefill||dateKey(new Date()));
@@ -2866,6 +2897,7 @@ function accountSettingsCard() {
     const edit = e.target.closest('[data-edit-task]');
 
     if (edit) {
+      if ($('#taskDetailDialog').open) $('#taskDetailDialog').close();
       openModal('task',edit.dataset.editTask);
       return;
     }
@@ -2888,6 +2920,18 @@ function accountSettingsCard() {
 
     if (dr) {
       deleteItem('routine',dr.dataset.deleteRoutine);
+      return;
+    }
+
+    const taskDetails = e.target.closest('[data-task-detail]');
+    if (taskDetails) {
+      openTaskDetails(taskDetails.dataset.taskDetail);
+      return;
+    }
+
+    const closeTaskDetails = e.target.closest('[data-close-task-details]');
+    if (closeTaskDetails) {
+      $('#taskDetailDialog').close();
       return;
     }
 

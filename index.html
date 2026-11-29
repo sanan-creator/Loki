@@ -50,7 +50,7 @@
       <div class="field"><label for="itemNotes" data-i18n="notes">توضیحات</label><textarea id="itemNotes" rows="2" placeholder="جزئیات بیشتر..."></textarea></div>
       <div class="form-grid">
         <div class="field"><label for="itemCategory" data-i18n="category">دسته‌بندی</label><select id="itemCategory"><option value="personal">شخصی</option><option value="study">درس</option><option value="work">کار</option><option value="health">سلامت</option></select></div>
-        <div class="field" id="priorityField"><label for="itemPriority" data-i18n="priority">اولویت</label><select id="itemPriority"><option value="normal">معمولی</option><option value="high">بالا</option><option value="urgent">ضروری</option></select></div>
+        <div class="field" id="priorityField"><label for="itemPriority" data-i18n="priority">اولویت</label><select id="itemPriority"><option value="low">کم</option><option value="normal">معمولی</option><option value="urgent">ضروری</option></select></div>
       </div>
       <div class="form-grid" id="taskFields">
         <div class="field"><label for="itemDate" data-i18n="date">تاریخ (شمسی)</label><input id="itemDate" type="date"></div>
@@ -67,6 +67,31 @@
       <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal" data-i18n="cancel">انصراف</button><button type="submit" class="primary-btn" id="saveItem" data-i18n="save">ذخیره</button></div>
     </form>
   </dialog>
-  <script src="app.js?v=22"></script>
+  <dialog id="taskDetailDialog" class="modal task-detail-modal">
+    <div class="task-detail-content">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">A.U.R.A / TASK DETAILS</span>
+          <h2 id="taskDetailTitle">جزئیات کار</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-task-details aria-label="Close">✕</button>
+      </div>
+      <div class="task-detail-meta">
+        <span id="taskDetailCategory"></span>
+        <span id="taskDetailPriority" class="tag normal"></span>
+        <span id="taskDetailDate"></span>
+        <span id="taskDetailTime"></span>
+      </div>
+      <section class="task-description">
+        <h3 id="taskDetailDescriptionLabel">توضیحات</h3>
+        <p id="taskDetailNotes"></p>
+      </section>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" data-close-task-details id="taskDetailCloseLabel">بستن</button>
+        <button type="button" class="primary-btn" id="taskDetailEdit" data-edit-task="">ویرایش کار</button>
+      </div>
+    </div>
+  </dialog>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

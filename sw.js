@@ -97,7 +97,7 @@ const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css?v=24',
-  './app.js?v=22',
+  './app.js?v=23',
   './manifest.webmanifest'
 ];
 

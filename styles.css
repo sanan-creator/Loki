@@ -663,10 +663,14 @@ body[data-theme="arctic"][data-theme-mode="dark"] {--bg:#051522;--panel:#0b2334;
 @media(prefers-reduced-motion:reduce){body[data-theme][data-theme-mode] *,body[data-theme][data-theme-mode] *::before,body[data-theme][data-theme-mode] *::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 
 
-/* Minimal requested fix: keep the A.U.R.A wordmark white in Theme 1, 2 and 3 only. */
-body[data-theme="cyber"] .brand-copy > b,
-body[data-theme="obsidian"] .brand-copy > b,
-body[data-theme="arctic"] .brand-copy > b {
-  color: #ffffff !important;
-  text-shadow: 0 0 8px rgba(255,255,255,.18) !important;
-}
+/* Task priority: three clear levels. */
+.tag.low{background:#263b52;color:#a9d3ff}
+.task-row[data-task-detail],.task-card[data-task-detail]{cursor:pointer}
+.task-row[data-task-detail]:hover,.task-card[data-task-detail]:hover{border-color:var(--theme-accent,var(--green))}
+.task-detail-modal{width:min(560px,calc(100% - 24px))}
+.task-detail-content{padding:22px}
+.task-detail-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 18px}
+.task-detail-meta>span:not(.tag){font-size:11px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);padding:6px 9px;border-radius:8px}
+.task-description{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:100px}
+.task-description h3{font-size:12px;margin:0 0 10px;color:var(--text)}
+.task-description p{font-size:13px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--text)}
