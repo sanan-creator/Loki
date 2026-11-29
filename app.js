@@ -2930,14 +2930,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       return;
     }
 
-    const editRoutineDetail = e.target.closest('[data-edit-routine]');
-
-    if (editRoutineDetail) {
-      if ($('#taskDetailDialog').open) $('#taskDetailDialog').close();
-      openModal('routine',editRoutineDetail.dataset.editRoutine);
-      return;
-    }
-
     const edit = e.target.closest('[data-edit-task]');
 
     if (edit) {
