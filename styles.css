@@ -661,3 +661,12 @@ body[data-theme="cyber"][data-theme-mode="dark"] {--bg:#0c0617;--panel:#170d27;-
 body[data-theme="obsidian"][data-theme-mode="dark"] {--bg:#090909;--panel:#141311;--panel2:#211e19;--surface-soft:#2a261f;--surface-strong:#403725}
 body[data-theme="arctic"][data-theme-mode="dark"] {--bg:#051522;--panel:#0b2334;--panel2:#123247;--surface-soft:#174158;--surface-strong:#205a75}
 @media(prefers-reduced-motion:reduce){body[data-theme][data-theme-mode] *,body[data-theme][data-theme-mode] *::before,body[data-theme][data-theme-mode] *::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* Minimal requested fix: keep the A.U.R.A wordmark white in Theme 1, 2 and 3 only. */
+body[data-theme="cyber"] .brand-copy > b,
+body[data-theme="obsidian"] .brand-copy > b,
+body[data-theme="arctic"] .brand-copy > b {
+  color: #ffffff !important;
+  text-shadow: 0 0 8px rgba(255,255,255,.18) !important;
+}
