@@ -71,10 +71,10 @@
 
   const THEME_PRESETS = {
     loki: { nameFa: 'Loki', nameEn: 'Loki', descriptionFa: 'زمردی و طلایی', descriptionEn: 'Emerald and gold' },
-    spider: { nameFa: 'Spider', nameEn: 'Spider', descriptionFa: 'قرمز و مشکی با مکمل‌های آبی، سرمه‌ای و زرشکی', descriptionEn: 'Red and black with blue, navy and burgundy accents' },
-    cyber: { nameFa: 'Theme 1', nameEn: 'Theme 1', descriptionFa: 'بنفش تیره و ارغوانی', descriptionEn: 'Deep purple and violet' },
+    spider: { nameFa: 'Spider', nameEn: 'Spider', descriptionFa: 'قرمز، آبی و مشکی', descriptionEn: 'Red, blue and black' },
+    cyber: { nameFa: 'Theme 1', nameEn: 'Theme 1', descriptionFa: 'بنفش و سرخابی', descriptionEn: 'Purple and magenta' },
     obsidian: { nameFa: 'Theme 2', nameEn: 'Theme 2', descriptionFa: 'مشکی و کهربایی', descriptionEn: 'Black and amber' },
-    arctic: { nameFa: 'Theme 3', nameEn: 'Theme 3', descriptionFa: 'آبی یخی، سرمه‌ای، مشکی و سفید', descriptionEn: 'Ice blue, navy, black and white' }
+    arctic: { nameFa: 'Theme 3', nameEn: 'Theme 3', descriptionFa: 'آبی یخی و سرمه‌ای', descriptionEn: 'Ice blue and navy' }
   };
 
   let settings = read(KEYS.settings, {
@@ -152,11 +152,11 @@
     document.body.classList.toggle('light', mode === 'light');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.content = ({
-      loki: mode === 'dark' ? '#07110e' : '#eef2ed',
-      spider: mode === 'dark' ? '#08090d' : '#f1f2f4',
-      cyber: mode === 'dark' ? '#120b1b' : '#f2edf5',
-      obsidian: mode === 'dark' ? '#08090a' : '#f2f0eb',
-      arctic: mode === 'dark' ? '#080d14' : '#edf3f7'
+      loki: mode === 'dark' ? '#020905' : '#eef8f2',
+      spider: mode === 'dark' ? '#080a14' : '#f2f5ff',
+      cyber: mode === 'dark' ? '#10091b' : '#fbf2ff',
+      obsidian: mode === 'dark' ? '#090909' : '#f6f3ed',
+      arctic: mode === 'dark' ? '#071827' : '#edf8fc'
     })[themeId];
   }
 
@@ -1933,7 +1933,7 @@
                   tasks = [];
                   routines = [];
                   deletions = [];
-                  settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', arctic: 'dark' }, language: 'fa' };
+                  settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', pearl: 'dark', arctic: 'dark' }, language: 'fa' };
                   settingsUpdatedAt = Date.now();
                   persistedSettingsJson = JSON.stringify(settings);
                   localStorage.setItem('loki_settings_updated_at_v1', String(settingsUpdatedAt));
@@ -1951,7 +1951,7 @@
                 tasks = [];
                 routines = [];
                 deletions = [];
-                settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', arctic: 'dark' }, language: 'fa' };
+                settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', pearl: 'dark', arctic: 'dark' }, language: 'fa' };
                 settingsUpdatedAt = Date.now();
                 persistedSettingsJson = JSON.stringify(settings);
                 localStorage.setItem('loki_settings_updated_at_v1', String(settingsUpdatedAt));
@@ -1994,7 +1994,7 @@
             tasks = [];
             routines = [];
             deletions = [];
-            settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', arctic: 'dark' }, language: 'fa' };
+            settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', pearl: 'dark', arctic: 'dark' }, language: 'fa' };
             settingsUpdatedAt = Date.now();
             persistedSettingsJson = JSON.stringify(settings);
             localStorage.setItem('loki_settings_updated_at_v1', String(settingsUpdatedAt));
