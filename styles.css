@@ -684,3 +684,8 @@ body[data-theme][data-theme-mode] .brand-copy > b {
 body[data-theme][data-theme-mode] .topbar {
   border-bottom-color:color-mix(in srgb,var(--theme-accent) 28%,var(--line)) !important;
 }
+
+/* Routine cards support the same tap-for-details interaction as task cards. */
+.routine-card[data-routine-detail],.routine-mini[data-routine-detail]{cursor:pointer}
+.routine-card[data-routine-detail]:hover,.routine-mini[data-routine-detail]:hover{border-color:var(--theme-accent,var(--green))}
+.routine-mini[data-routine-detail]:hover{background:var(--panel2)}

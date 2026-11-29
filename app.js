@@ -928,7 +928,7 @@
 
   function routineRow(r,card=false) {
     return `
-      <div class="${card?'routine-card':'routine-mini'}">
+      <div class="${card?'routine-card':'routine-mini'}" data-routine-detail="${r.id}" title="${text('برای دیدن توضیحات و مشخصات ضربه بزنید','Tap to view routine details')}">
         <div class="routine-timebox">
           ${escapeHtml(r.time||'09:00')}
         </div>
@@ -2536,6 +2536,41 @@ function accountSettingsCard() {
     $('#taskDetailNotes').textContent = (item.notes||'').trim()
       || text('برای این کار توضیحی ثبت نشده است.','No description has been added for this task.');
     $('#taskDetailEdit').dataset.editTask = item.id;
+    delete $('#taskDetailEdit').dataset.editRoutine;
+    $('#taskDetailDialog').showModal();
+  }
+
+  function openRoutineDetails(id) {
+    const item = routines.find(r=>String(r.id)===String(id));
+    if (!item) return;
+    const repeatLabels = {
+      daily:text('هر روز','Every day'),
+      weekdays:text('روزهای انتخابی هفته','Selected weekdays'),
+      weekly:text('هر هفته','Weekly'),
+      monthly:text('ماهانه','Monthly')
+    };
+    const dayNames = [
+      text('یکشنبه','Sunday'),text('دوشنبه','Monday'),text('سه‌شنبه','Tuesday'),
+      text('چهارشنبه','Wednesday'),text('پنجشنبه','Thursday'),text('جمعه','Friday'),text('شنبه','Saturday')
+    ];
+    const days = (item.weekdays||[]).map(Number).sort((a,b)=>a-b).map(d=>dayNames[d]).join('، ');
+    $('#taskDetailTitle').textContent = item.title || text('بدون عنوان','Untitled');
+    $('#taskDetailDescriptionLabel').textContent = text('توضیحات','Description');
+    $('#taskDetailCloseLabel').textContent = text('بستن','Close');
+    $('#taskDetailEdit').textContent = text('ویرایش روتین','Edit routine');
+    $('#taskDetailCategory').textContent = catName(item.category);
+    $('#taskDetailPriority').textContent = item.enabled ? text('فعال','Enabled') : text('غیرفعال','Disabled');
+    $('#taskDetailPriority').className = `tag ${item.enabled?'normal':'urgent'}`;
+    $('#taskDetailDate').textContent = `${text('تکرار','Repeat')}: ${repeatLabels[item.repeat]||repeatLabels.daily}${item.repeat==='weekdays'&&days?' · '+days:''}`;
+    $('#taskDetailTime').textContent = `${text('ساعت بررسی','Check time')}: ${fmtTime(item.time||'09:00')}`;
+    const extra = item.confirm
+      ? text('نیازمند تأیید انجام','Completion confirmation enabled')
+      : text('یادآوری ساده، بدون تأیید','Reminder only, no confirmation');
+    $('#taskDetailNotes').textContent = `${(item.notes||'').trim()||text('برای این روتین توضیحی ثبت نشده است.','No description has been added for this routine.')}
+
+${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
+    $('#taskDetailEdit').dataset.editRoutine = item.id;
+    delete $('#taskDetailEdit').dataset.editTask;
     $('#taskDetailDialog').showModal();
   }
 
@@ -2575,6 +2610,7 @@ function accountSettingsCard() {
     $('#routineFields').classList.toggle('hidden',!isRoutine);
 
     $('#routineRepeat').value = item?.repeat||'daily';
+    $('#routineTime').value = item?.time||'09:00';
     $('#routineConfirm').checked = !!item?.confirm;
 
     $$('#weekdayPicks input').forEach(c=>{
@@ -2634,7 +2670,7 @@ function accountSettingsCard() {
         title,
         notes:$('#itemNotes').value,
         category:$('#itemCategory').value,
-        time:$('#itemTime').value||'09:00',
+        time:$('#routineTime').value||'09:00',
         repeat:$('#routineRepeat').value,
         weekdays:$$('#weekdayPicks input:checked')
           .map(c=>Number(c.value)),
@@ -2894,6 +2930,14 @@ function accountSettingsCard() {
       return;
     }
 
+    const editRoutineDetail = e.target.closest('[data-edit-routine]');
+
+    if (editRoutineDetail) {
+      if ($('#taskDetailDialog').open) $('#taskDetailDialog').close();
+      openModal('routine',editRoutineDetail.dataset.editRoutine);
+      return;
+    }
+
     const edit = e.target.closest('[data-edit-task]');
 
     if (edit) {
@@ -2912,6 +2956,7 @@ function accountSettingsCard() {
     const er = e.target.closest('[data-edit-routine]');
 
     if (er) {
+      if ($('#taskDetailDialog').open) $('#taskDetailDialog').close();
       openModal('routine',er.dataset.editRoutine);
       return;
     }
@@ -2920,6 +2965,12 @@ function accountSettingsCard() {
 
     if (dr) {
       deleteItem('routine',dr.dataset.deleteRoutine);
+      return;
+    }
+
+    const routineDetails = e.target.closest('[data-routine-detail]');
+    if (routineDetails && !e.target.closest('button,input,label')) {
+      openRoutineDetails(routineDetails.dataset.routineDetail);
       return;
     }
 
