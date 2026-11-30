@@ -187,7 +187,7 @@ function validTimeZone(timeZone) {
   try { new Intl.DateTimeFormat("en", {timeZone}).format(); return true; }
   catch { return false; }
 }
-function isDue(time, local, windowMinutes=2) {
+function isDue(time, local, windowMinutes=4) {
   if (typeof time!=="string" || !/^\d{2}:\d{2}$/.test(time)) return false;
   const pieces=time.split(":").map(Number);
   if (pieces[0]>23 || pieces[1]>59) return false;
