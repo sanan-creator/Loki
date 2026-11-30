@@ -779,3 +779,6 @@ body[data-theme] .routine-completed .routine-completion-control {
 /* Footer cleanup: remove the persistent bottom-area accent strip across all themes. */
 body[data-theme][data-theme-mode] footer{border-top:0!important;box-shadow:none!important;background:transparent!important}
 html,body{overflow-x:hidden}
+
+/* v33: ensure no theme or pseudo-element paints a green footer strip. */
+footer, footer::before, footer::after{border:0!important;outline:0!important;box-shadow:none!important;background-image:none!important}
