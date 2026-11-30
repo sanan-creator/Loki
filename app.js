@@ -1623,6 +1623,8 @@
         token,
         notificationsEnabled: !!enabled,
         platform: navigator.userAgent || 'unknown',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        language: settings.language || 'fa',
         updatedAt: Date.now()
       }, { merge: true });
     localStorage.setItem('loki_fcm_token_doc_id', tokenId);
@@ -1866,6 +1868,10 @@
       return;
     }
 
+    // Signed-in workspaces use the server scheduler. Avoid duplicate browser-local
+    // reminders while the same due event is also being delivered through FCM.
+    if (cloudUser && cloudWorkspaceLoaded) return;
+
     const now = new Date();
     const nowMinute = Math.floor(now.getTime()/60000);
     const today = dateKey(now);
@@ -2021,6 +2027,15 @@
           if (cloudWorkspaceLoaded) {
             try {
               await syncLokiCloud();
+
+              // Backfill device metadata for tokens registered by older app
+              // versions. This refreshes timezone/platform/language in Firestore
+              // as soon as the signed-in workspace is ready, without requiring
+              // the user to toggle notifications or obtain a new FCM token.
+              if (settings.notificationsEnabled && localStorage.getItem('loki_fcm_token')) {
+                await syncDeviceTokenRecord(true);
+              }
+
               if (settings.notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
                 const registration = await navigator.serviceWorker.ready;
                 await registerFirebasePush(registration);
