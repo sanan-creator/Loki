@@ -2113,7 +2113,7 @@ function accountSettingsCard() {
   if (cloudUser) {
     return `
       <div class="setting-card">
-        <div class="eyebrow">LOKI ACCOUNT</div>
+        <div class="eyebrow">A.U.R.A ACCOUNT</div>
 
         <h3>${text('حساب کاربری A.U.R.A','A.U.R.A account')}</h3>
 
@@ -2139,7 +2139,7 @@ function accountSettingsCard() {
 
   return `
     <div class="setting-card">
-      <div class="eyebrow">LOKI ACCOUNT</div>
+      <div class="eyebrow">A.U.R.A ACCOUNT</div>
 
       <h3>${text('حساب کاربری A.U.R.A','A.U.R.A account')}</h3>
 
@@ -3335,8 +3335,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
 
         showToast(
           text(
-            'حساب Loki با موفقیت ساخته شد.',
-            'Loki account created successfully.'
+            'حساب A.U.R.A با موفقیت ساخته شد.',
+            'A.U.R.A account created successfully.'
           )
         );
 
