@@ -2027,6 +2027,15 @@
           if (cloudWorkspaceLoaded) {
             try {
               await syncLokiCloud();
+
+              // Backfill device metadata for tokens registered by older app
+              // versions. This refreshes timezone/platform/language in Firestore
+              // as soon as the signed-in workspace is ready, without requiring
+              // the user to toggle notifications or obtain a new FCM token.
+              if (settings.notificationsEnabled && localStorage.getItem('loki_fcm_token')) {
+                await syncDeviceTokenRecord(true);
+              }
+
               if (settings.notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
                 const registration = await navigator.serviceWorker.ready;
                 await registerFirebasePush(registration);
