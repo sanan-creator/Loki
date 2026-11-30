@@ -23,7 +23,7 @@ npx wrangler deploy
 
 When prompted for FIREBASE_SERVICE_ACCOUNT_JSON, paste the complete JSON contents of a dedicated service-account key for project loki-2d9d9. Do not commit that JSON file, paste it into chat, or put it in browser code.
 
-The service account needs permission to read and write Firestore data and send Firebase Cloud Messaging messages. Grant only the required Google Cloud IAM roles. The credential remains a Cloudflare Worker secret.
+Before deploying, ensure the Firestore API and Firebase Cloud Messaging API are enabled for the project. The service account needs Firestore data read/write access (for example, the Cloud Datastore User role) and permission to send FCM messages (Firebase Cloud Messaging API Admin). Grant only the required Google Cloud IAM roles. The credential remains a Cloudflare Worker secret.
 
 The project ID is configured in wrangler.toml. The Cron Trigger runs once per minute. After deployment, /health confirms the Worker is reachable; actual delivery must still be tested with a due reminder and the PWA fully closed.
 
