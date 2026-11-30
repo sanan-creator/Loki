@@ -746,3 +746,8 @@ body[data-theme] .calendar-marker-legend i.routine-marker {
   background:var(--theme-accent-2) !important;
   box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent-2) 17%,transparent) !important;
 }
+
+/* Per-day completion confirmation for routines */
+.routine-completion-control{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;color:var(--muted);font-size:10px;cursor:pointer;white-space:nowrap}
+.routine-completion-control input{width:16px;height:16px;margin:0;accent-color:var(--theme-accent,var(--green));cursor:pointer}
+.routine-completed .task-main b,.routine-completed .task-main .task-title{color:var(--muted)}

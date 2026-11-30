@@ -926,9 +926,14 @@
     return false;
   }
 
-  function routineRow(r,card=false) {
+  function routineIsCompleted(r,dateKeyValue) {
+    return Array.isArray(r.completedDates) && r.completedDates.includes(dateKeyValue);
+  }
+
+  function routineRow(r,card=false,dateKeyValue=dateKey(new Date())) {
+    const completed = r.confirm && routineIsCompleted(r,dateKeyValue);
     return `
-      <div class="${card?'routine-card':'routine-mini'}" data-routine-detail="${r.id}" title="${text('برای دیدن توضیحات و مشخصات ضربه بزنید','Tap to view routine details')}">
+      <div class="${card?'routine-card':'routine-mini'} ${completed?'routine-completed':''}" data-routine-detail="${r.id}" title="${text('برای دیدن توضیحات و مشخصات ضربه بزنید','Tap to view routine details')}">
         <div class="routine-timebox">
           ${escapeHtml(r.time||'09:00')}
         </div>
@@ -938,10 +943,17 @@
           <small>
             ${catName(r.category)} ·
             ${r.confirm
-              ?text('با تأیید انجام','Completion check')
+              ?(completed?text('انجام‌شده','Completed'):text('نیازمند تأیید انجام','Awaiting confirmation'))
               :text('یادآوری ساده','Reminder only')}
           </small>
         </div>
+
+        ${r.confirm?`
+          <label class="routine-completion-control" title="${text('تأیید انجام روتین برای این روز','Confirm this routine for this day')}">
+            <input type="checkbox" data-routine-complete="${r.id}" data-completion-date="${dateKeyValue}" ${completed?'checked':''} aria-label="${text('انجام شد','Completed')}">
+            <span>${text('انجام شد','Done')}</span>
+          </label>
+        `:''}
 
         ${card?`
           <label title="${text('فعال','Enabled')}">
@@ -1359,7 +1371,7 @@
               ${text('روتین‌های این روز','Routines for this day')}
             </div>
 
-            ${dayRoutines.map(r=>routineRow(r)).join('')}
+            ${dayRoutines.map(r=>routineRow(r,false,selectedDate)).join('')}
           `
           :''
         }
@@ -2327,8 +2339,8 @@ function accountSettingsCard() {
 
           <p>
             ${text(
-              'اطلاعات فعلاً فقط در حافظه مرورگر همین دستگاه نگهداری می‌شود. پاک‌کردن داده‌های مرورگر ممکن است اطلاعات را حذف کند.',
-              'Your data is currently stored in this browser on this device. Clearing browser data may erase it.'
+              'در حالت مهمان، اطلاعات در مرورگر همین دستگاه ذخیره می‌شود. پس از ورود به حساب، فضای کاری و تنظیمات با Firebase حساب شما همگام‌سازی می‌شود. فایل پشتیبان JSON را در محل امن نگه دارید؛ محتوای آن برای هرکسی که به فایل دسترسی داشته باشد قابل خواندن است.',
+              'As a guest, data is stored in this browser on this device. When you sign in, your workspace and settings sync with your Firebase account. Keep JSON backups in a secure place; anyone with access to the file can read its contents.'
             )}
           </p>
 
@@ -2717,6 +2729,9 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         weekday:new Date().getDay(),
         monthDay:jalaliParts(new Date()).day,
         confirm:$('#routineConfirm').checked,
+        completedDates:id
+          ?(routines.find(r=>String(r.id)===String(id))?.completedDates||[])
+          :[],
         enabled:id
           ?(routines.find(r=>String(r.id)===String(id))?.enabled??true)
           :true,
@@ -2802,7 +2817,11 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   }
 
   function parseNatural(input) {
-    const lower = input.toLowerCase();
+    const normalizedInput = input.replace(/[۰-۹٠-٩]/g, digit => {
+      const code = digit.charCodeAt(0);
+      return String(code >= 0x06F0 && code <= 0x06F9 ? code - 0x06F0 : code - 0x0660);
+    });
+    const lower = normalizedInput.toLowerCase();
 
     if (/کارهای باز|کارها.*نشون|show.*tasks|open tasks/.test(lower)) {
       return {type:'list'};
@@ -2843,7 +2862,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     }
 
     let title = input.replace(
-      /فردا|tomorrow|پس.?فردا|ساعت\s*\d{1,2}(?::\d{2})?\s*(صبح|عصر|شب)?/gi,
+      /فردا|tomorrow|پس.?فردا|ساعت\s*[0-9۰-۹٠-٩]{1,2}(?::[0-9۰-۹٠-٩]{2})?\s*(صبح|عصر|شب)?/gi,
       ''
     ).trim();
 
@@ -3074,6 +3093,25 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   });
 
   document.addEventListener('change',e=>{
+    if (e.target.matches('[data-routine-complete]')) {
+      const routineId = String(e.target.dataset.routineComplete);
+      const completionDate = String(e.target.dataset.completionDate || dateKey(new Date()));
+      routines = routines.map(r => {
+        if (String(r.id) !== routineId) return r;
+        const completedDates = Array.isArray(r.completedDates) ? [...r.completedDates] : [];
+        const nextDates = e.target.checked
+          ? [...new Set([...completedDates, completionDate])]
+          : completedDates.filter(day => day !== completionDate);
+        return { ...r, completedDates: nextDates, modifiedAt: Date.now() };
+      });
+      persist();
+      render();
+      showToast(e.target.checked
+        ? text('انجام روتین ثبت شد.','Routine completion saved.')
+        : text('تأیید انجام روتین برداشته شد.','Routine completion unchecked.'));
+      return;
+    }
+
     if (e.target.matches('[data-routine-toggle]')) {
       const routineId = String(e.target.dataset.routineToggle);
       routines = routines.map(r=>
@@ -3104,11 +3142,12 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
             throw Error();
           }
 
-          if (d.schemaVersion && Number(d.schemaVersion) > 1) {
+          if (d.schemaVersion && (!Number.isInteger(Number(d.schemaVersion)) || Number(d.schemaVersion) > 2 || Number(d.schemaVersion) < 1)) {
             throw new Error('Unsupported backup version');
           }
-          const validRecords = list => list.every(item => item && typeof item === 'object' && typeof item.id === 'string' && typeof item.title === 'string');
+          const validRecords = list => list.every(item => item && typeof item === 'object' && typeof item.id === 'string' && typeof item.title === 'string' && (!item.completedDates || (Array.isArray(item.completedDates) && item.completedDates.every(day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))));
           if (!validRecords(d.tasks) || !validRecords(d.routines)) throw new Error('Invalid backup records');
+          if (!confirm(text('بازیابی، اطلاعات فعلی این فضای کاری را با محتوای فایل جایگزین می‌کند. ادامه می‌دهی؟','Restoring will replace the current workspace with the backup contents. Continue?'))) return;
           tasks = d.tasks;
           routines = d.routines;
           if (d.settings && typeof d.settings === 'object') settings = { ...settings, ...d.settings };
@@ -3271,7 +3310,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         [
           JSON.stringify(
             {
-              schemaVersion: 1,
+              schemaVersion: 2,
               tasks,
               routines,
               settings,
@@ -3287,7 +3326,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       const a = document.createElement('a');
 
       a.href = URL.createObjectURL(blob);
-      a.download = 'loki-backup.json';
+      a.download = 'aura-backup.json';
       a.click();
 
       URL.revokeObjectURL(a.href);
