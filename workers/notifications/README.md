@@ -44,3 +44,4 @@ The updated PWA writes each device's IANA timezone and language alongside its ex
 ## Important
 
 The first deployment requires a valid service-account secret. No secret is included in this repository. After the Worker is deployed and its Cron runs successfully, publish the app changes from this branch. The scheduler is not considered live until a real test reminder arrives with the PWA fully closed.
+<!-- Cloudflare build test -->
