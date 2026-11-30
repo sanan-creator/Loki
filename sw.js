@@ -65,14 +65,24 @@ try {
     const lokiMessaging = firebase.messaging();
 
     lokiMessaging.onBackgroundMessage(payload => {
-      // FCM automatically displays notification payloads.
-      // Display only data-only messages here to avoid duplicate notifications.
-      if (payload && payload.notification) return;
+      // Ignore the unwanted browser/app URL-copy notice if it arrives as an FCM notification.
+      if (payload && payload.notification) {
+        const notificationText = `${payload.notification.title || ''} ${payload.notification.body || ''}`;
+        if (/tap to copy the url for this app/i.test(notificationText)) {
+          self.registration.getNotifications().then(items => {
+            items.filter(item => /tap to copy the url for this app/i.test(`${item.title || ''} ${item.body || ''}`))
+              .forEach(item => item.close());
+          }).catch(() => {});
+        }
+        return;
+      }
 
       const title = (payload && payload.data && payload.data.title) || 'A.U.R.A';
       const body =
         (payload && payload.data && payload.data.body) ||
         'You have a new notification.';
+
+      if (/tap to copy the url for this app/i.test(`${title} ${body}`)) return;
 
       self.registration.showNotification(title, {
         body,
@@ -89,15 +99,15 @@ try {
   );
 }
 
-const CACHE_NAME = 'aura-cache-release-v33';
+const CACHE_NAME = 'aura-cache-release-v34';
 
 // Core app files are required. Icons are cached when present, but a missing
 // optional icon must not prevent the Service Worker from installing.
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=28',
-  './app.js?v=30',
+  './styles.css?v=31',
+  './app.js?v=31',
   './manifest.webmanifest'
 ];
 

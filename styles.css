@@ -751,3 +751,27 @@ body[data-theme] .calendar-marker-legend i.routine-marker {
 .routine-completion-control{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;color:var(--muted);font-size:10px;cursor:pointer;white-space:nowrap}
 .routine-completion-control input{width:16px;height:16px;margin:0;accent-color:var(--theme-accent,var(--green));cursor:pointer}
 .routine-completed .task-main b,.routine-completed .task-main .task-title{color:var(--muted)}
+
+
+/* Completed states: theme-aware, readable in every palette and light/dark mode. */
+body[data-theme] .done .task-title,
+body[data-theme] .routine-completed .task-main b,
+body[data-theme] .routine-completed .task-main .task-title {
+  color: color-mix(in srgb, var(--theme-accent, var(--green)) 52%, var(--muted)) !important;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--theme-accent, var(--green)) 72%, transparent);
+  text-decoration-thickness: 1.5px;
+  opacity: .88;
+}
+body[data-theme] .done.task-card,
+body[data-theme] .done.task-row,
+body[data-theme] .routine-completed.routine-card {
+  border-color: color-mix(in srgb, var(--theme-accent, var(--green)) 24%, var(--line)) !important;
+}
+body[data-theme] .done .task-check:checked {
+  background: var(--theme-accent, var(--green)) !important;
+  border-color: var(--theme-accent, var(--green)) !important;
+}
+body[data-theme] .routine-completed .routine-completion-control {
+  color: var(--theme-accent, var(--green));
+}

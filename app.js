@@ -1677,7 +1677,7 @@
     if (!firebaseMessagingInstance.__lokiForegroundHandler) {
       firebaseMessagingInstance.onMessage(payload=>{
         const title =
-          payload?.notification?.title||'A.U.R.A';
+          payload?.notification?.title||payload?.data?.title||'A.U.R.A';
 
         const body =
           payload?.notification?.body||
@@ -1686,6 +1686,8 @@
             'پیام جدیدی دریافت شد.',
             'You received a new message.'
           );
+
+        if (/tap to copy the url for this app/i.test(`${title} ${body}`)) return;
 
         if (Notification.permission==='granted') {
           registration.showNotification(title,{
@@ -2219,46 +2221,6 @@ function accountSettingsCard() {
             `
             :''
           }
-        </div>
-
-        <div class="setting-card">
-          <div class="eyebrow">DATA & PRIVACY</div>
-
-          <h3>${text('اطلاعات و حریم خصوصی','Data & privacy')}</h3>
-
-          <p>
-            ${text(
-              'در حالت مهمان، اطلاعات در مرورگر همین دستگاه ذخیره می‌شود. پس از ورود به حساب، فضای کاری و تنظیمات با Firebase حساب شما همگام‌سازی می‌شود. فایل پشتیبان JSON را در محل امن نگه دارید؛ محتوای آن برای هرکسی که به فایل دسترسی داشته باشد قابل خواندن است.',
-              'As a guest, data is stored in this browser on this device. When you sign in, your workspace and settings sync with your Firebase account. Keep JSON backups in a secure place; anyone with access to the file can read its contents.'
-            )}
-          </p>
-
-          <div class="setting-row">
-            <span>${text('پشتیبان‌گیری','Backup')}</span>
-
-            <button class="secondary-btn" id="exportData">
-              ${text('دریافت فایل JSON','Export JSON')}
-            </button>
-          </div>
-
-          <div class="setting-row">
-            <span>${text('بازیابی اطلاعات','Restore')}</span>
-
-            <label
-              class="secondary-btn"
-              for="importData"
-              style="cursor:pointer"
-            >
-              ${text('انتخاب فایل','Choose file')}
-            </label>
-
-            <input
-              id="importData"
-              type="file"
-              accept="application/json"
-              class="hidden"
-            >
-          </div>
         </div>
 
         <div class="setting-card">
