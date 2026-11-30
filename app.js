@@ -1868,6 +1868,10 @@
       return;
     }
 
+    // Signed-in workspaces use the server scheduler. Avoid duplicate browser-local
+    // reminders while the same due event is also being delivered through FCM.
+    if (cloudUser && cloudWorkspaceLoaded) return;
+
     const now = new Date();
     const nowMinute = Math.floor(now.getTime()/60000);
     const today = dateKey(now);
