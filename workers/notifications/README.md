@@ -12,6 +12,8 @@ The Worker does not modify tasks, routines, accounts, or themes. It creates deli
 
 ## One-time Cloudflare setup
 
+Deploy the Worker and configure its secret before publishing the updated PWA. The updated app routes signed-in reminders through this server scheduler to prevent duplicate local and FCM notifications.
+
 Run these commands from this directory:
 
 ```bash
@@ -41,4 +43,4 @@ The updated PWA writes each device's IANA timezone and language alongside its ex
 
 ## Important
 
-The first deployment requires a valid service-account secret. No secret is included in this repository. The scheduler is not considered live until Cloudflare shows successful Cron invocations and a real test reminder arrives with the PWA fully closed.
+The first deployment requires a valid service-account secret. No secret is included in this repository. After the Worker is deployed and its Cron runs successfully, publish the app changes from this branch. The scheduler is not considered live until a real test reminder arrives with the PWA fully closed.
