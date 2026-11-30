@@ -149,17 +149,15 @@
     const mode = settings.themeModes[themeId] === 'light' ? 'light' : 'dark';
     settings.themeModes[themeId] = mode;
     settings.theme = mode;
+    document.documentElement.dataset.theme = themeId;
+    document.documentElement.dataset.themeMode = mode;
     document.body.dataset.theme = themeId;
     document.body.dataset.themeMode = mode;
     document.body.classList.toggle('light', mode === 'light');
+    // Keep the browser/OS navigation and bottom chrome neutral black; theme colors
+    // belong to the app surface, not the system bars.
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.content = ({
-      loki: mode === 'dark' ? '#020905' : '#eef8f2',
-      spider: mode === 'dark' ? '#080a14' : '#f2f5ff',
-      cyber: mode === 'dark' ? '#10091b' : '#fbf2ff',
-      obsidian: mode === 'dark' ? '#090909' : '#f6f3ed',
-      arctic: mode === 'dark' ? '#071827' : '#edf8fc'
-    })[themeId];
+    if (metaTheme) metaTheme.content = '#000000';
   }
 
   function selectTheme(themeId) {
@@ -2050,7 +2048,7 @@ function accountSettingsCard() {
   const savedEmail = localStorage.getItem('loki_saved_auth_email_v1') || '';
 
   return `
-    <div class="setting-card">
+    <div class="setting-card account-auth-card">
       <div class="eyebrow">A.U.R.A ACCOUNT</div>
 
       <h3>${text('حساب کاربری A.U.R.A','A.U.R.A account')}</h3>
@@ -3290,16 +3288,25 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   // Starting both operations concurrently could overwrite the only good local
   // snapshot with an empty localStorage state during first launch.
   (async () => {
-    const restored = await restoreIndexedSnapshot();
-    if (restored) {
-      applyTheme();
-      applyLanguage();
-      render();
-    } else {
-      await writeIndexedSnapshot();
+    try {
+      const restored = await restoreIndexedSnapshot();
+      if (restored) {
+        applyTheme();
+        applyLanguage();
+        render();
+      } else {
+        await writeIndexedSnapshot();
+      }
+    } finally {
+      // Reveal the app only after its persisted theme is known, preventing a
+      // one-frame fallback to the default emerald theme during reload.
+      document.documentElement.classList.remove('aura-booting');
     }
     await initializeLokiAuth();
-  })().catch(error => console.error('LOKI DATA CORE INIT ERROR:', error));
+  })().catch(error => {
+    document.documentElement.classList.remove('aura-booting');
+    console.error('LOKI DATA CORE INIT ERROR:', error);
+  });
 
   window.addEventListener('online', retryPendingCloudWorkspace);
 

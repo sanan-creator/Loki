@@ -3,15 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#020905">
+  <meta name="theme-color" content="#000000">
   <meta name="application-name" content="A.U.R.A">
   <meta name="description" content="A.U.R.A — Advanced Unified Routine Assistant">
   <title>A.U.R.A — Advanced Unified Routine Assistant</title>
+  <script>
+    // Keep the launch canvas black until the saved theme is fully restored and applied.
+    document.documentElement.classList.add('aura-booting');
+    try {
+      const saved = JSON.parse(localStorage.getItem('loki_pwa_settings_v1') || '{}');
+      const valid = ['loki','spider','cyber','obsidian','arctic'];
+      const theme = valid.includes(saved.themeId) ? saved.themeId : (saved.themeId === 'pearl' ? 'arctic' : 'loki');
+      const mode = saved.themeModes && saved.themeModes[theme] === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset.themeMode = mode;
+    } catch (_) {
+      document.documentElement.dataset.theme = 'loki';
+      document.documentElement.dataset.themeMode = 'dark';
+    }
+  </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg?v=22" type="image/svg+xml">
   <link rel="icon" href="favicon-64.png?v=22" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=33">
+  <link rel="stylesheet" href="styles.css?v=35">
 </head>
 <body>
   <div class="app-shell">
@@ -96,6 +111,6 @@
       </div>
     </div>
   </dialog>
-  <script src="app.js?v=33"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>
