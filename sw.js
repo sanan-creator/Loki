@@ -89,7 +89,7 @@ try {
   );
 }
 
-const CACHE_NAME = 'aura-cache-release-v32';
+const CACHE_NAME = 'aura-cache-release-v33';
 
 // Core app files are required. Icons are cached when present, but a missing
 // optional icon must not prevent the Service Worker from installing.
@@ -97,7 +97,7 @@ const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css?v=28',
-  './app.js?v=29',
+  './app.js?v=30',
   './manifest.webmanifest'
 ];
 

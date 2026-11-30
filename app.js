@@ -9,8 +9,6 @@
     deletions: 'loki_pwa_deletions_v1'
   };
 
-  const REMINDER_KEY = 'loki_pwa_fired_reminders_v1';
-
   const weekdaysFa = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
   const weekdaysEn = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const monthsFa = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
@@ -1793,8 +1791,6 @@
         );
       }
 
-      checkReminders();
-
     } else {
       settings.notificationsEnabled = false;
       persist();
@@ -1807,115 +1803,6 @@
         )
       );
     }
-  }
-
-  function reminderHistory() {
-    try {
-      return JSON.parse(
-        localStorage.getItem(REMINDER_KEY)||'[]'
-      );
-    } catch {
-      return [];
-    }
-  }
-
-  async function sendReminder(key,title,body) {
-    const fired = reminderHistory();
-
-    if (fired.includes(key)) return;
-
-    const options = {
-      body,
-      icon:'./icon-192.png',
-      badge:'./icon-192.png',
-      tag:key,
-      renotify:false,
-      dir:document.documentElement.dir||'auto',
-      lang:document.documentElement.lang||'fa',
-      timestamp:Date.now(),
-      data:{
-        url:'./',
-        reminderKey:key
-      }
-    };
-
-    let sent = false;
-
-    try {
-      const registration = await navigator.serviceWorker.ready;
-
-      await registration.showNotification(title,options);
-      sent = true;
-
-    } catch {
-      try {
-        if (
-          'Notification' in window &&
-          Notification.permission==='granted'
-        ) {
-          new Notification(title,options);
-          sent = true;
-        }
-      } catch {}
-    }
-
-    if (sent) {
-      fired.push(key);
-
-      try {
-        localStorage.setItem(
-          REMINDER_KEY,
-          JSON.stringify(fired.slice(-250))
-        );
-      } catch {}
-    }
-  }
-
-  function checkReminders() {
-    if (
-      !settings.notificationsEnabled ||
-      !('Notification' in window) ||
-      Notification.permission!=='granted'
-    ) {
-      return;
-    }
-
-    const now = new Date();
-    const nowMinute = Math.floor(now.getTime()/60000);
-    const today = dateKey(now);
-
-    const due = (date,time) => {
-      if (!date||!time) return false;
-
-      const target = new Date(`${date}T${time}:00`);
-      const minute = Math.floor(target.getTime()/60000);
-
-      return Number.isFinite(minute) &&
-        minute<=nowMinute &&
-        minute>=nowMinute-1;
-    };
-
-    tasks
-      .filter(t=>!t.done&&due(t.date,t.time))
-      .forEach(t=>{
-        sendReminder(
-          `task:${t.id}:${t.date}:${t.time}`,
-          text('یادآوری کار در A.U.R.A','A.U.R.A task reminder'),
-          t.title
-        );
-      });
-
-    routines
-      .filter(r=>r.enabled&&r.time&&routineMatches(r,now))
-      .forEach(r=>{
-        if (due(today,r.time)) {
-          sendReminder(
-            `routine:${r.id}:${today}:${r.time}`,
-            text('یادآوری روتین در A.U.R.A','A.U.R.A routine reminder'),
-            r.title
-          );
-        }
-      });
   }
 
   async function initializeLokiAuth() {
@@ -3491,15 +3378,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       });
   }
 
-  checkReminders();
-
-  setInterval(checkReminders, 15000);
-
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      checkReminders();
-    }
-  });
+  // Reminder scheduling is handled exclusively by the server-side Cloudflare Worker.
 
   // Firebase Push can receive server-sent messages in the background.
   // Scheduled task delivery still needs a trusted server scheduler.
