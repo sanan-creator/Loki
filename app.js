@@ -1635,6 +1635,8 @@
         token,
         notificationsEnabled: !!enabled,
         platform: navigator.userAgent || 'unknown',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        language: settings.language === 'en' ? 'en' : 'fa',
         updatedAt: Date.now()
       }, { merge: true });
     localStorage.setItem('loki_fcm_token_doc_id', tokenId);
@@ -3142,14 +3144,20 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
             throw Error();
           }
 
-          if (d.schemaVersion && (!Number.isInteger(Number(d.schemaVersion)) || Number(d.schemaVersion) > 2 || Number(d.schemaVersion) < 1)) {
+          if (d.schemaVersion && (!Number.isInteger(Number(d.schemaVersion)) || Number(d.schemaVersion) > 3 || Number(d.schemaVersion) < 1)) {
             throw new Error('Unsupported backup version');
           }
           const validRecords = list => list.every(item => item && typeof item === 'object' && typeof item.id === 'string' && typeof item.title === 'string' && (!item.completedDates || (Array.isArray(item.completedDates) && item.completedDates.every(day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))));
           if (!validRecords(d.tasks) || !validRecords(d.routines)) throw new Error('Invalid backup records');
+          const validDeletions = !Array.isArray(d.deletions) || d.deletions.every(item =>
+            item && typeof item === 'object' && ['task','routine'].includes(item.kind) &&
+            typeof item.id === 'string' && Number.isFinite(Number(item.deletedAt))
+          );
+          if (!validDeletions) throw new Error('Invalid backup deletion records');
           if (!confirm(text('بازیابی، اطلاعات فعلی این فضای کاری را با محتوای فایل جایگزین می‌کند. ادامه می‌دهی؟','Restoring will replace the current workspace with the backup contents. Continue?'))) return;
           tasks = d.tasks;
           routines = d.routines;
+          deletions = Array.isArray(d.deletions) ? d.deletions.map(item => ({ ...item, id: String(item.id), deletedAt: Number(item.deletedAt) })) : [];
           if (d.settings && typeof d.settings === 'object') settings = { ...settings, ...d.settings };
 
           persist();
@@ -3310,10 +3318,11 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         [
           JSON.stringify(
             {
-              schemaVersion: 2,
+              schemaVersion: 3,
               tasks,
               routines,
               settings,
+              deletions,
               exportedAt:new Date().toISOString()
             },
             null,

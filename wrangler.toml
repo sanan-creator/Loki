@@ -1,0 +1,9 @@
+name = "aura-notification-scheduler"
+main = "notification-worker.js"
+compatibility_date = "2026-11-30"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FIREBASE_PROJECT_ID = "loki-2d9d9"
