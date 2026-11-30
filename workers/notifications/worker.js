@@ -73,7 +73,7 @@ function encodeFields(fields) {
 async function firestoreRequest(env, token, path, options = {}) {
   const documentEndpoint = "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID +
     "/databases/(default)/documents";
-  const url = path === ":commit" ? documentEndpoint + ":commit" : documentEndpoint + "/" + path;
+  const url = path.startsWith(":") ? documentEndpoint + path : documentEndpoint + "/" + path;
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -101,6 +101,26 @@ async function listDocuments(env, token, collectionPath) {
     pageToken = result && result.nextPageToken || "";
   } while (pageToken);
   return documents;
+}
+async function listEnabledDeviceDocuments(env, token) {
+  const rows = await firestoreRequest(env, token, ":runQuery", {
+    method: "POST",
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "devices", allDescendants: true }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: "notificationsEnabled" },
+            op: "EQUAL",
+            value: { booleanValue: true }
+          }
+        }
+      }
+    })
+  });
+  return (Array.isArray(rows) ? rows : [])
+    .map(row => row && row.document)
+    .filter(document => document && document.name);
 }
 function documentId(document) {
   return document.name.split("/").pop();
@@ -257,16 +277,14 @@ async function sendOnce(env,accessToken,userId,deviceId,device,eventKey,title,bo
     throw error;
   }
 }
-async function processUser(env,accessToken,userDocument,now,stats) {
-  const userId=documentId(userDocument);
+async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const userPath="users/"+encodeURIComponent(userId);
   const workspaceDocument=await firestoreRequest(env,accessToken,userPath+"/loki/main");
   if (!workspaceDocument || !workspaceDocument.fields) return;
   const workspace=decodeFirestoreFields(workspaceDocument.fields);
   const tasks=Array.isArray(workspace.tasks)?workspace.tasks:[];
   const routines=Array.isArray(workspace.routines)?workspace.routines:[];
-  const devices=await listDocuments(env,accessToken,userPath+"/devices");
-  for (const deviceDocument of devices) {
+  for (const deviceDocument of deviceDocuments) {
     const deviceId=documentId(deviceDocument);
     const device=decodeFirestoreFields(deviceDocument.fields||{});
     if (!device.notificationsEnabled || !device.token || !device.timezone || !validTimeZone(device.timezone)) {
@@ -300,12 +318,20 @@ async function runScheduler(env) {
   const serviceAccount=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   if (serviceAccount.project_id!==env.FIREBASE_PROJECT_ID) throw new Error("Service account project_id does not match FIREBASE_PROJECT_ID");
   const accessToken=await getGoogleAccessToken(serviceAccount);
-  const users=await listDocuments(env,accessToken,"users");
-  const stats={users:users.length,sent:0,duplicates:0,skippedDevices:0,errors:0};
+  const enabledDevices=await listEnabledDeviceDocuments(env,accessToken);
+  const usersById=new Map();
+  for (const deviceDocument of enabledDevices) {
+    const parts=deviceDocument.name.split("/");
+    if (parts.length<6 || parts[parts.length-4]!=="users" || parts[parts.length-2]!=="devices") continue;
+    const userId=parts[parts.length-3];
+    if (!usersById.has(userId)) usersById.set(userId,[]);
+    usersById.get(userId).push(deviceDocument);
+  }
+  const stats={users:usersById.size,devices:enabledDevices.length,sent:0,duplicates:0,skippedDevices:0,errors:0};
   const now=new Date();
-  for (const userDocument of users) {
-    try { await processUser(env,accessToken,userDocument,now,stats); }
-    catch (error) { stats.errors++; console.error("Scheduler failed for user "+documentId(userDocument)+":",error.message); }
+  for (const [userId,deviceDocuments] of usersById) {
+    try { await processUser(env,accessToken,userId,deviceDocuments,now,stats); }
+    catch (error) { stats.errors++; console.error("Scheduler failed for user "+userId+":",error.message); }
   }
   console.log("A.U.R.A notification scheduler finished",JSON.stringify(stats));
   return stats;
