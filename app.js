@@ -27,6 +27,8 @@
       assistant:'Jarvis',
       settings:'تنظیمات',
       localStorage:'ذخیره‌سازی محلی فعال',
+      cloudStorage:'همگام‌سازی محلی و ابری فعال',
+      cloudPending:'در انتظار همگام‌سازی ابری',
       yourWorkspace:'فضای شخصی شما',
       newTask:'کار جدید',
       footer:'ساخته‌شده برای نظم بیشتر، قدم‌به‌قدم.',
@@ -51,6 +53,8 @@
       assistant:'Jarvis',
       settings:'Settings',
       localStorage:'Local storage active',
+      cloudStorage:'Local + cloud sync active',
+      cloudPending:'Cloud sync pending',
       yourWorkspace:'Your workspace',
       newTask:'New task',
       footer:'Built for better focus, one step at a time.',
@@ -814,6 +818,11 @@
     });
 
     $('#headerDate').textContent = jalaliLabel(new Date());
+    const storageLabel = document.querySelector('.storage-state [data-i18n="localStorage"]');
+    if (storageLabel) {
+      const storageKey = cloudUser ? (cloudWorkspaceLoaded ? 'cloudStorage' : 'cloudPending') : 'localStorage';
+      storageLabel.textContent = labels[settings.language][storageKey];
+    }
 
     $('#pageTitle').textContent = ({
       dashboard:text('داشبورد','Dashboard'),
@@ -2185,8 +2194,8 @@ function accountSettingsCard() {
 
           <p>
             ${text(
-              'اعلان مرورگر و ثبت دستگاه قابل فعال‌سازی است؛ اما ارسال یادآوری زمان‌بندی‌شده هنگام بسته‌بودن کامل برنامه هنوز به سرویس زمان‌بندی سمت سرور نیاز دارد.',
-              'Browser notifications and device registration can be enabled. Scheduled reminders while the app is fully closed still require a server-side scheduler.'
+              'اعلان‌ها از طریق زمان‌بند ابری A.U.R.A ارسال می‌شوند؛ برای دریافت یادآوری هنگام بسته‌بودن برنامه، اتصال اینترنت و مجوز اعلان مرورگر باید فعال باشد.',
+              'A.U.R.A sends scheduled reminders through its cloud scheduler. Internet access and browser notification permission are required for delivery while the app is closed.'
             )}
           </p>
 
@@ -2208,19 +2217,6 @@ function accountSettingsCard() {
             </button>
           </div>
 
-          ${
-            localStorage.getItem('loki_fcm_token')
-            ?`
-              <div class="setting-row">
-                <span>${text('اتصال Firebase','Firebase connection')}</span>
-
-                <button class="secondary-btn" id="copyPushToken">
-                  ${text('کپی شناسه دستگاه','Copy device token')}
-                </button>
-              </div>
-            `
-            :''
-          }
         </div>
 
         <div class="setting-card">
@@ -2494,7 +2490,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         :text('کار جدید','New task');
 
     $('#modalEyebrow').textContent =
-      isRoutine?'LOKI / ROUTINE':'LOKI / TASK';
+      isRoutine?'A.U.R.A / ROUTINE':'A.U.R.A / TASK';
 
     $('#itemTitle').value = item?.title||'';
     $('#itemNotes').value = item?.notes||'';
@@ -3141,26 +3137,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       }
     }
 
-    if (e.target.id==='copyPushToken') {
-      const token = localStorage.getItem('loki_fcm_token');
-
-      if (token&&navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(token)
-          .then(()=>{
-            showToast(
-              text(
-                'شناسه دستگاه کپی شد. آن را فقط در Firebase Console وارد کن.',
-                'Device token copied. Paste it only in Firebase Console.'
-              )
-            );
-          })
-          .catch(()=>{
-            showToast(
-              text('کپی انجام نشد.','Copy failed.')
-            );
-          });
-      }
-    }
 
     if (e.target.id==='exportData') {
       const blob = new Blob(
