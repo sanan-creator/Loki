@@ -1623,6 +1623,8 @@
         token,
         notificationsEnabled: !!enabled,
         platform: navigator.userAgent || 'unknown',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        language: settings.language || 'fa',
         updatedAt: Date.now()
       }, { merge: true });
     localStorage.setItem('loki_fcm_token_doc_id', tokenId);
