@@ -149,13 +149,10 @@
     const mode = settings.themeModes[themeId] === 'light' ? 'light' : 'dark';
     settings.themeModes[themeId] = mode;
     settings.theme = mode;
-    document.documentElement.dataset.theme = themeId;
-    document.documentElement.dataset.themeMode = mode;
     document.body.dataset.theme = themeId;
     document.body.dataset.themeMode = mode;
     document.body.classList.toggle('light', mode === 'light');
-    // Keep the browser/OS navigation and bottom chrome neutral black; theme colors
-    // belong to the app surface, not the system bars.
+    // Keep the PWA/browser system chrome black across all in-app themes.
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.content = '#000000';
   }
@@ -1771,7 +1768,7 @@
           showToast(
             text(
               'مجوز اعلان فعال و شناسه دستگاه ثبت شد؛ ارسال یادآوری در حالت بسته هنوز به سرور زمان‌بندی نیاز دارد.',
-              'Notification permission is enabled and the device token is registered; closed-app scheduled delivery still needs a backend scheduler.'
+              'Notification permission is enabled and the device token is registered; scheduled reminders are delivered by the cloud service; notification permission and an internet connection are required.'
             )
           );
 
@@ -2048,7 +2045,7 @@ function accountSettingsCard() {
   const savedEmail = localStorage.getItem('loki_saved_auth_email_v1') || '';
 
   return `
-    <div class="setting-card account-auth-card">
+    <div class="setting-card">
       <div class="eyebrow">A.U.R.A ACCOUNT</div>
 
       <h3>${text('حساب کاربری A.U.R.A','A.U.R.A account')}</h3>
@@ -3288,25 +3285,16 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   // Starting both operations concurrently could overwrite the only good local
   // snapshot with an empty localStorage state during first launch.
   (async () => {
-    try {
-      const restored = await restoreIndexedSnapshot();
-      if (restored) {
-        applyTheme();
-        applyLanguage();
-        render();
-      } else {
-        await writeIndexedSnapshot();
-      }
-    } finally {
-      // Reveal the app only after its persisted theme is known, preventing a
-      // one-frame fallback to the default emerald theme during reload.
-      document.documentElement.classList.remove('aura-booting');
+    const restored = await restoreIndexedSnapshot();
+    if (restored) {
+      applyTheme();
+      applyLanguage();
+      render();
+    } else {
+      await writeIndexedSnapshot();
     }
     await initializeLokiAuth();
-  })().catch(error => {
-    document.documentElement.classList.remove('aura-booting');
-    console.error('LOKI DATA CORE INIT ERROR:', error);
-  });
+  })().catch(error => console.error('LOKI DATA CORE INIT ERROR:', error));
 
   window.addEventListener('online', retryPendingCloudWorkspace);
 

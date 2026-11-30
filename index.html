@@ -4,31 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="application-name" content="A.U.R.A">
   <meta name="description" content="A.U.R.A — Advanced Unified Routine Assistant">
   <title>A.U.R.A — Advanced Unified Routine Assistant</title>
-  <script>
-    // Keep the launch canvas black until the saved theme is fully restored and applied.
-    document.documentElement.classList.add('aura-booting');
-    try {
-      const saved = JSON.parse(localStorage.getItem('loki_pwa_settings_v1') || '{}');
-      const valid = ['loki','spider','cyber','obsidian','arctic'];
-      const theme = valid.includes(saved.themeId) ? saved.themeId : (saved.themeId === 'pearl' ? 'arctic' : 'loki');
-      const mode = saved.themeModes && saved.themeModes[theme] === 'light' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.dataset.themeMode = mode;
-    } catch (_) {
-      document.documentElement.dataset.theme = 'loki';
-      document.documentElement.dataset.themeMode = 'dark';
-    }
-  </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg?v=22" type="image/svg+xml">
   <link rel="icon" href="favicon-64.png?v=22" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=35">
+  <link rel="stylesheet" href="styles.css?v=36">
 </head>
 <body>
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('loki_pwa_settings_v1') || '{}');
+        var themes = ['loki', 'spider', 'cyber', 'obsidian', 'arctic'];
+        var theme = saved.themeId === 'pearl' ? 'arctic' : saved.themeId;
+        if (!themes.includes(theme)) theme = 'loki';
+        var modes = saved.themeModes && typeof saved.themeModes === 'object' ? saved.themeModes : {};
+        var mode = modes[theme] === 'light' || (!modes[theme] && saved.theme === 'light') ? 'light' : 'dark';
+        document.body.dataset.theme = theme;
+        document.body.dataset.themeMode = mode;
+        document.body.classList.toggle('light', mode === 'light');
+      } catch (_) {
+        document.body.dataset.theme = 'loki';
+        document.body.dataset.themeMode = 'dark';
+      }
+      var themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', '#000000');
+    })();
+  </script>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand"><div class="brand-mark"><img src="icon-192.png?v=22" alt="A.U.R.A silver S emblem"></div><div class="brand-copy"><b>A.U.R.A</b><small>ADVANCED UNIFIED ROUTINE ASSISTANT</small></div><button type="button" class="sidebar-back" id="sidebarBack" aria-label="Back to app" title="Back">←</button></div>
@@ -111,6 +118,6 @@
       </div>
     </div>
   </dialog>
-  <script src="app.js?v=35"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>

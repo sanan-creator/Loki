@@ -57,10 +57,8 @@ footer span:first-child{color:#e8c778;text-shadow:0 0 12px rgba(242,196,108,.2)}
   box-shadow:0 0 16px rgba(30,255,130,.42),0 0 42px rgba(20,220,110,.22);
 }
 body{
-  background:
-    radial-gradient(ellipse at 50% -12%,rgba(0,255,125,.16),transparent 38%),
-    radial-gradient(ellipse at 0% 100%,rgba(0,130,70,.10),transparent 34%),
-    var(--bg);
+  /* No bottom emerald glow: keep the lower edge neutral in every theme. */
+  background:radial-gradient(ellipse at 50% -12%,rgba(0,255,125,.08),transparent 38%),var(--bg);
 }
 .sidebar{background:linear-gradient(180deg,rgba(2,9,5,.98),rgba(5,20,12,.97));}
 .brand b{letter-spacing:4.5px;color:#f3dfad;text-shadow:0 0 14px rgba(255,190,70,.16);}
@@ -784,30 +782,8 @@ html,body{overflow-x:hidden}
 footer, footer::before, footer::after{border:0!important;outline:0!important;box-shadow:none!important;background-image:none!important}
 
 
-/* v34: pre-paint theme variables live on html so saved themes render immediately. */
-html[data-theme="loki"] {--bg:#07130e;--panel:#0d1e16;--panel2:#12271d;--line:rgba(160,205,177,.12);--text:#edf7ef;--muted:#91a99a;--green:#42d99a;--green2:#1a9a68;--theme-accent:#55efa0;--theme-accent-2:#c58a2c;--theme-glow:rgba(30,255,130,.22)}
-html[data-theme="spider"] {--bg:#080a14;--panel:#101525;--panel2:#171f34;--line:rgba(111,151,255,.19);--text:#f0f4ff;--muted:#9aa8c4;--green:#ff365f;--green2:#176bdf;--theme-accent:#ff365f;--theme-accent-2:#2587ff;--theme-glow:rgba(36,113,255,.3)}
-html[data-theme="cyber"] {--bg:#10091b;--panel:#1b1029;--panel2:#27153a;--line:rgba(207,126,255,.18);--text:#fbf0ff;--muted:#b9a0ca;--green:#d76bff;--green2:#8736d4;--theme-accent:#ed72ff;--theme-accent-2:#7d5cff;--theme-glow:rgba(180,74,255,.28)}
-html[data-theme="obsidian"] {--bg:#090909;--panel:#151515;--panel2:#202020;--line:rgba(220,180,104,.18);--text:#f4f0e8;--muted:#aaa195;--green:#e4b85e;--green2:#9c7130;--theme-accent:#f0c875;--theme-accent-2:#b78335;--theme-glow:rgba(226,177,82,.23)}
-html[data-theme="arctic"] {--bg:#071827;--panel:#0d2639;--panel2:#14364d;--line:rgba(116,206,245,.18);--text:#e9f8ff;--muted:#91b5c9;--green:#67d7ff;--green2:#238db8;--theme-accent:#79e1ff;--theme-accent-2:#2c9ecb;--theme-glow:rgba(56,190,245,.24)}
-html[data-theme][data-theme-mode="light"] {--bg:#edf5ef;--panel:#fff;--panel2:#f4faf5;--line:rgba(25,85,48,.13);--text:#173323;--muted:#637d6b}
-html[data-theme="spider"][data-theme-mode="light"] {--bg:#f2f5ff;--panel:#fff;--panel2:#f7f8ff;--text:#17213a;--muted:#65718c}
-html[data-theme="cyber"][data-theme-mode="light"] {--bg:#fbf2ff;--panel:#fff;--panel2:#fff8ff;--text:#30203b;--muted:#806b8d}
-html[data-theme="obsidian"][data-theme-mode="light"] {--bg:#f6f3ed;--panel:#fff;--panel2:#faf8f3;--text:#29251e;--muted:#82796a}
-html[data-theme="arctic"][data-theme-mode="light"] {--bg:#edf8fc;--panel:#fff;--panel2:#f5fbff;--text:#183346;--muted:#66869a}
-html[data-theme] body {background:var(--bg)!important;color:var(--text)}
-.account-auth-card {background:#000!important;background-image:none!important;border-color:#242424!important;color:#f5f5f5!important}
-.account-auth-card p,.account-auth-card label {color:#bdbdbd!important}
-.account-auth-card input {background:#101010!important;border-color:#303030!important;color:#fff!important}
-.account-auth-card .setting-row {border-color:#242424!important}
-/* Bottom-edge accent mask: prevents any inherited theme glow/border from drawing a green strip. */
-html::after {content:"";position:fixed;z-index:2147483000;left:0;right:0;bottom:0;height:max(5px,env(safe-area-inset-bottom));background:#000!important;pointer-events:none;box-shadow:none!important;border:0!important}
-footer {border:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important}
-
-
-/* v35 launch + system chrome: black splash canvas and no emerald overscroll strip. */
-html { background:#000000!important; color-scheme:dark; }
-html.aura-booting, html.aura-booting body { background:#000000!important; }
-html.aura-booting .app-shell { visibility:hidden!important; }
-html:not(.aura-booting) body { overscroll-behavior-y:none; }
-html, body { background-color:#000000; }
+/* v36 stability: preserve native page scrolling and refresh behavior. */
+html { min-height:100%; background:#000000; }
+body { min-height:100vh; min-height:100svh; height:auto; overflow-y:auto; }
+.app-shell { min-height:100vh; min-height:100svh; height:auto; }
+.main { min-height:100vh; min-height:100svh; }
