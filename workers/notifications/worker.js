@@ -71,8 +71,9 @@ function encodeFields(fields) {
   return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, encodeFirestoreValue(value)]));
 }
 async function firestoreRequest(env, token, path, options = {}) {
-  const url = "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID +
-    "/databases/(default)/documents/" + path;
+  const documentEndpoint = "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID +
+    "/databases/(default)/documents";
+  const url = path === ":commit" ? documentEndpoint + ":commit" : documentEndpoint + "/" + path;
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -198,7 +199,7 @@ async function claimDelivery(env, token, userId, eventKey, title, body, deviceId
     });
     return {path,claimed:true};
   } catch (error) {
-    if (/ALREADY_EXISTS|already exists|409/.test(error.message)) return {path,claimed:false};
+    if (/ALREADY_EXISTS|already exists|FAILED_PRECONDITION|Precondition failed|409/.test(error.message)) return {path,claimed:false};
     throw error;
   }
 }
