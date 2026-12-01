@@ -102,19 +102,12 @@ async function listDocuments(env, token, collectionPath) {
   } while (pageToken);
   return documents;
 }
-async function listEnabledDeviceDocuments(env, token) {
+async function listDeviceDocuments(env, token) {
   const rows = await firestoreRequest(env, token, ":runQuery", {
     method: "POST",
     body: JSON.stringify({
       structuredQuery: {
-        from: [{ collectionId: "devices", allDescendants: true }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: "notificationsEnabled" },
-            op: "EQUAL",
-            value: { booleanValue: true }
-          }
-        }
+        from: [{ collectionId: "devices", allDescendants: true }]
       }
     })
   });
@@ -279,8 +272,11 @@ async function sendOnce(env,accessToken,userId,deviceId,device,eventKey,title,bo
 }
 async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const userPath="users/"+encodeURIComponent(userId);
-  const workspaceDocument=await firestoreRequest(env,accessToken,userPath+"/loki/main");
-  if (!workspaceDocument || !workspaceDocument.fields) return;
+  const workspaceDocument=await firestorestoreRequest(env,accessToken,userPath+"/loki/main");
+  if (!workspaceDocument || !workspaceDocument.fields) {
+    stats.usersWithoutWorkspace++;
+    return;
+  }
   const workspace=decodeFirestoreFields(workspaceDocument.fields);
   const tasks=Array.isArray(workspace.tasks)?workspace.tasks:[];
   const routines=Array.isArray(workspace.routines)?workspace.routines:[];
@@ -290,7 +286,7 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
     if (!device.notificationsEnabled) {
       stats.skippedDevices++; stats.skippedDisabled++; continue;
     }
-    if (!device.token) {
+    if (typeof device.token!=="string" || !device.token.trim()) {
       stats.skippedDevices++; stats.skippedMissingToken++; continue;
     }
     if (!device.timezone) {
@@ -329,20 +325,48 @@ async function runScheduler(env) {
   const serviceAccount=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   if (serviceAccount.project_id!==env.FIREBASE_PROJECT_ID) throw new Error("Service account project_id does not match FIREBASE_PROJECT_ID");
   const accessToken=await getGoogleAccessToken(serviceAccount);
-  const enabledDevices=await listEnabledDeviceDocuments(env,accessToken);
+  const allDevices=await listDeviceDocuments(env,accessToken);
   const usersById=new Map();
-  for (const deviceDocument of enabledDevices) {
+  const stats={
+    users:0,
+    devices:allDevices.length,
+    enabledDevices:0,
+    sent:0,
+    duplicates:0,
+    skippedDevices:0,
+    skippedDisabled:0,
+    skippedInvalidPath:0,
+    skippedMissingToken:0,
+    skippedMissingTimezone:0,
+    skippedInvalidTimezone:0,
+    usersWithoutWorkspace:0,
+    errors:0
+  };
+  for (const deviceDocument of allDevices) {
     const parts=deviceDocument.name.split("/");
-    if (parts.length<6 || parts[parts.length-4]!=="users" || parts[parts.length-2]!=="devices") continue;
-    const userId=parts[parts.length-3];
+    const documentsIndex=parts.indexOf("documents");
+    const userIndex=documentsIndex+1;
+    if (documentsIndex<0 ||
+        parts[userIndex]!=="users" ||
+        !parts[userIndex+1] ||
+        parts[userIndex+2]!=="devices" ||
+        !parts[userIndex+3]) {
+      stats.skippedDevices++;
+      stats.skippedInvalidPath++;
+      continue;
+    }
+    const device=decodeFirestoreFields(deviceDocument.fields||{});
+    if (device.notificationsEnabled!==true) {
+      stats.skippedDevices++;
+      stats.skippedDisabled++;
+      continue;
+    }
+    stats.enabledDevices++;
+    const userId=parts[userIndex+1];
     if (!usersById.has(userId)) usersById.set(userId,[]);
     usersById.get(userId).push(deviceDocument);
   }
-  const stats={
-    users:usersById.size, devices:enabledDevices.length, sent:0, duplicates:0,
-    skippedDevices:0, skippedDisabled:0, skippedMissingToken:0,
-    skippedMissingTimezone:0, skippedInvalidTimezone:0, errors:0
-  };
+  stats.users=usersById.size;
   const now=new Date();
   for (const [userId,deviceDocuments] of usersById) {
     try { await processUser(env,accessToken,userId,deviceDocuments,now,stats); }
