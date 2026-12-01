@@ -1477,6 +1477,20 @@
     `;
   }
 
+  const DEVICE_NOTIFICATION_PREFERENCE_KEY = 'aura_device_notifications_enabled_v1';
+
+  function deviceNotificationsEnabled() {
+    const saved = localStorage.getItem(DEVICE_NOTIFICATION_PREFERENCE_KEY);
+    if (saved !== null) return saved === 'true';
+    // One-time compatibility with the previous account-wide setting.
+    return Boolean(settings.notificationsEnabled) &&
+      'Notification' in window && Notification.permission === 'granted';
+  }
+
+  function setDeviceNotificationsEnabled(enabled) {
+    localStorage.setItem(DEVICE_NOTIFICATION_PREFERENCE_KEY, enabled ? 'true' : 'false');
+  }
+
   function notificationStatusLabel() {
     if (!('Notification' in window)) {
       return text('این مرورگر اعلان را پشتیبانی نمی‌کند','Notifications unsupported');
@@ -1484,7 +1498,7 @@
 
     if (
       Notification.permission==='granted' &&
-      settings.notificationsEnabled
+      deviceNotificationsEnabled()
     ) {
       return text('فعال','Enabled');
     }
@@ -1677,6 +1691,7 @@
     }
 
     localStorage.setItem('loki_fcm_token',token);
+    setDeviceNotificationsEnabled(true);
     await syncDeviceTokenRecord(true);
 
     if (!firebaseMessagingInstance.__lokiForegroundHandler) {
@@ -1741,8 +1756,7 @@
     }
 
     if (permission==='granted') {
-      settings.notificationsEnabled = true;
-      persist();
+      setDeviceNotificationsEnabled(true);
       render();
 
       try {
@@ -1799,8 +1813,7 @@
       }
 
     } else {
-      settings.notificationsEnabled = false;
-      persist();
+      setDeviceNotificationsEnabled(false);
       render();
 
       showToast(
@@ -1929,7 +1942,7 @@
           if (cloudWorkspaceLoaded) {
             try {
               await syncLokiCloud();
-              if (settings.notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+              if (deviceNotificationsEnabled() && 'Notification' in window && Notification.permission === 'granted') {
                 const registration = await navigator.serviceWorker.ready;
                 await registerFirebasePush(registration);
               }
@@ -2207,7 +2220,7 @@ function accountSettingsCard() {
             <span>${text('یادآوری‌ها','Reminders')}</span>
 
             <button class="secondary-btn" id="enableNotifications">
-              ${settings.notificationsEnabled
+              ${deviceNotificationsEnabled()
                 ?text('خاموش کردن','Turn off')
                 :text('فعال‌سازی اعلان‌ها','Enable notifications')}
             </button>
@@ -3071,9 +3084,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     }
 
     if (e.target.id==='enableNotifications') {
-      if (settings.notificationsEnabled) {
-        settings.notificationsEnabled = false;
-        persist();
+      if (deviceNotificationsEnabled()) {
+        setDeviceNotificationsEnabled(false);
         syncDeviceTokenRecord(false).catch(error => console.warn('Loki could not update device notification preference:', error));
         render();
 
