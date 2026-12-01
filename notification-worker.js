@@ -285,11 +285,11 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   // enabled device belonging to the same account. Never guess UTC: that
   // could deliver reminders at an unexpected local time.
   const workspaceTimezone = validTimeZone(workspace.timezone) ? workspace.timezone : null;
+  // Timezone may exist on a disabled/legacy sibling device. Device
+  // notification preference controls delivery only, not timezone discovery.
   const siblingTimezone = deviceDocuments
     .map(document => decodeFirestoreFields(document.fields||{}))
-    .find(device => device.notificationsEnabled === true &&
-      typeof device.token === "string" && device.token.trim() &&
-      validTimeZone(device.timezone));
+    .find(device => validTimeZone(device.timezone));
   const fallbackTimezone = workspaceTimezone || (siblingTimezone && siblingTimezone.timezone) || null;
   for (const deviceDocument of deviceDocuments) {
     const deviceId=documentId(deviceDocument);
@@ -371,12 +371,9 @@ async function runScheduler(env) {
       continue;
     }
     const device=decodeFirestoreFields(deviceDocument.fields||{});
-    if (device.notificationsEnabled!==true) {
-      stats.skippedDevices++;
-      stats.skippedDisabled++;
-      continue;
-    }
-    stats.enabledDevices++;
+    // Keep every device document for same-account timezone fallback.
+    // processUser() still skips disabled devices before any delivery attempt.
+    if (device.notificationsEnabled===true) stats.enabledDevices++;
     const userId=parts[userIndex+1];
     if (!usersById.has(userId)) usersById.set(userId,[]);
     usersById.get(userId).push(deviceDocument);
