@@ -35,13 +35,23 @@ jobs:
           for (const theme of ['loki', 'spider', 'cyber', 'obsidian', 'arctic']) {
             if (!app.includes(theme)) throw new Error('Missing theme: ' + theme);
           }
-          if (!index.includes('app.js?v=39') || !index.includes('styles.css?v=39')) {
-            throw new Error('index.html asset versions are not v39');
+          if (!index.includes('app.js?v=40') || !index.includes('styles.css?v=40')) {
+            throw new Error('index.html asset versions are not v40');
           }
-          if (!sw.includes('aura-cache-release-v39') ||
-              !sw.includes('./app.js?v=39') ||
-              !sw.includes('./styles.css?v=39')) {
-            throw new Error('Service Worker cache/assets are not aligned to v39');
+          if (!sw.includes('aura-cache-release-v40') ||
+              !sw.includes('./app.js?v=40') ||
+              !sw.includes('./styles.css?v=40')) {
+            throw new Error('Service Worker cache/assets are not aligned to v40');
           }
-          console.log('Release assets and all five themes verified.');
+          const worker = fs.readFileSync('notification-worker.js', 'utf8');
+          if (!app.includes("previousRoutine?.repeat==='weekly'") ||
+              !app.includes("previousRoutine?.repeat==='monthly'")) {
+            throw new Error('Routine recurrence anchors are not preserved when editing');
+          }
+          if (!worker.includes('staleAfterMs=15*60*1000') ||
+              !worker.includes('currentDocument.updateTime') ||
+              !worker.includes('uniqueSiblingTimezones.length===1')) {
+            throw new Error('Reminder claim recovery or safe timezone fallback checks are missing');
+          }
+          console.log('Release assets, themes, recurrence preservation and reminder safeguards verified.');
           NODE
