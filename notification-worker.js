@@ -326,9 +326,8 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const tasks=Array.isArray(workspace.tasks)?workspace.tasks:[];
   const routines=Array.isArray(workspace.routines)?workspace.routines:[];
   // Legacy device records may not contain a timezone. Prefer an explicit
-  // workspace timezone, otherwise inherit a valid timezone from another
-  // enabled device belonging to the same account. Never guess UTC: that
-  // could deliver reminders at an unexpected local time.
+  // workspace timezone; otherwise inherit only when all known sibling devices
+  // agree on one timezone. Never guess UTC or choose an arbitrary sibling.
   const workspaceTimezone = validTimeZone(workspace.timezone) ? workspace.timezone : null;
   // Timezone may exist on a disabled/legacy sibling device. Device
   // notification preference controls delivery only, not timezone discovery.
