@@ -1478,6 +1478,7 @@
   }
 
   const DEVICE_NOTIFICATION_PREFERENCE_KEY = 'aura_device_notifications_enabled_v1';
+  const DEVICE_NOTIFICATION_SYNC_PENDING_KEY = 'aura_device_notifications_sync_pending_v1';
 
   function deviceNotificationsEnabled() {
     const saved = localStorage.getItem(DEVICE_NOTIFICATION_PREFERENCE_KEY);
@@ -1645,19 +1646,32 @@
 
   async function syncDeviceTokenRecord(enabled = true) {
     const token = localStorage.getItem('loki_fcm_token');
-    if (!token || !cloudUser || !firebaseDbInstance) return false;
+    if (!token) {
+      localStorage.removeItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+      return false;
+    }
+    if (!cloudUser || !firebaseDbInstance) {
+      localStorage.setItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY, enabled ? 'true' : 'false');
+      return false;
+    }
     const tokenId = await pushTokenDocumentId(token);
-    await firebaseDbInstance.collection('users').doc(cloudUser.uid)
-      .collection('devices').doc(tokenId).set({
-        token,
-        notificationsEnabled: !!enabled,
-        platform: navigator.userAgent || 'unknown',
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-        language: settings.language === 'en' ? 'en' : 'fa',
-        updatedAt: Date.now()
-      }, { merge: true });
-    localStorage.setItem('loki_fcm_token_doc_id', tokenId);
-    return true;
+    try {
+      await firebaseDbInstance.collection('users').doc(cloudUser.uid)
+        .collection('devices').doc(tokenId).set({
+          token,
+          notificationsEnabled: !!enabled,
+          platform: navigator.userAgent || 'unknown',
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          language: settings.language === 'en' ? 'en' : 'fa',
+          updatedAt: Date.now()
+        }, { merge: true });
+      localStorage.setItem('loki_fcm_token_doc_id', tokenId);
+      localStorage.removeItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+      return true;
+    } catch (error) {
+      localStorage.setItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY, enabled ? 'true' : 'false');
+      throw error;
+    }
   }
 
   async function registerFirebasePush(registration) {
@@ -1797,10 +1811,15 @@
           );
 
           showToast(
-            text(
-              'اعلان محلی فعال شد، اما اتصال Firebase کامل نشد. اتصال HTTPS و تنظیمات Firebase را بررسی می‌کنیم.',
-              'Local notifications are enabled, but Firebase Push registration failed. Check HTTPS and Firebase setup.'
-            )
+            !cloudUser
+              ? text(
+                  'مجوز اعلان فعال شد؛ برای ثبت دستگاه و دریافت یادآوری‌های ابری، ابتدا وارد حساب A.U.R.A شو.',
+                  'Notification permission is enabled. Sign in to A.U.R.A to register this device for cloud reminders.'
+                )
+              : text(
+                  'اعلان محلی فعال شد، اما ثبت دستگاه در Firebase کامل نشد. اتصال اینترنت و تنظیمات Firebase را بررسی می‌کنیم.',
+                  'Local notifications are enabled, but Firebase device registration failed. Check the connection and Firebase configuration.'
+                )
           );
         }
 
@@ -3237,7 +3256,26 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     await initializeLokiAuth();
   })().catch(error => console.error('LOKI DATA CORE INIT ERROR:', error));
 
-  window.addEventListener('online', retryPendingCloudWorkspace);
+  window.addEventListener('online', () => {
+    retryPendingCloudWorkspace();
+    if (!cloudUser || !firebaseDbInstance) return;
+
+    const pendingPreference = localStorage.getItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+    if (pendingPreference === 'false') {
+      syncDeviceTokenRecord(false).catch(error => console.warn('A.U.R.A could not sync the disabled notification preference:', error));
+      return;
+    }
+
+    if (
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      deviceNotificationsEnabled()
+    ) {
+      navigator.serviceWorker.ready
+        .then(registration => registerFirebasePush(registration))
+        .catch(error => console.warn('A.U.R.A could not retry device push registration:', error));
+    }
+  });
 
   if (
     'serviceWorker' in navigator &&
