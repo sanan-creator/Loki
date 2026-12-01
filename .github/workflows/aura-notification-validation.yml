@@ -1,0 +1,47 @@
+name: A.U.R.A notification release checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check sw.js
+          node --check notification-worker.js
+
+      - name: Check release asset versions and required themes
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const app = fs.readFileSync('app.js', 'utf8');
+          const index = fs.readFileSync('index.html', 'utf8');
+          const sw = fs.readFileSync('sw.js', 'utf8');
+
+          for (const theme of ['loki', 'spider', 'cyber', 'obsidian', 'arctic']) {
+            if (!app.includes(theme)) throw new Error('Missing theme: ' + theme);
+          }
+          if (!index.includes('app.js?v=39') || !index.includes('styles.css?v=39')) {
+            throw new Error('index.html asset versions are not v39');
+          }
+          if (!sw.includes('aura-cache-release-v39') ||
+              !sw.includes('./app.js?v=39') ||
+              !sw.includes('./styles.css?v=39')) {
+            throw new Error('Service Worker cache/assets are not aligned to v39');
+          }
+          console.log('Release assets and all five themes verified.');
+          NODE
