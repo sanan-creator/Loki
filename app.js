@@ -1691,8 +1691,11 @@
     }
 
     localStorage.setItem('loki_fcm_token',token);
+    const deviceRecordSaved = await syncDeviceTokenRecord(true);
+    if (!deviceRecordSaved) {
+      throw new Error('FCM token was created but could not be associated with a signed-in Firebase account');
+    }
     setDeviceNotificationsEnabled(true);
-    await syncDeviceTokenRecord(true);
 
     if (!firebaseMessagingInstance.__lokiForegroundHandler) {
       firebaseMessagingInstance.onMessage(payload=>{
