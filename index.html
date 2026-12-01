@@ -20,8 +20,8 @@
     (function () {
       try {
         var saved = JSON.parse(localStorage.getItem('loki_pwa_settings_v1') || '{}');
-        var themes = ['loki', 'spider', 'cyber', 'obsidian'];
-        var theme = (saved.themeId === 'pearl' || saved.themeId === 'arctic') ? 'loki' : saved.themeId;
+        var themes = ['loki', 'spider', 'cyber', 'obsidian', 'arctic'];
+        var theme = saved.themeId === 'pearl' ? 'arctic' : saved.themeId;
         if (!themes.includes(theme)) theme = 'loki';
         var modes = saved.themeModes && typeof saved.themeModes === 'object' ? saved.themeModes : {};
         var mode = modes[theme] === 'light' || (!modes[theme] && saved.theme === 'light') ? 'light' : 'dark';
