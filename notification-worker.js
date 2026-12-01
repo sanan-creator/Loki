@@ -287,9 +287,11 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const workspaceTimezone = validTimeZone(workspace.timezone) ? workspace.timezone : null;
   // Timezone may exist on a disabled/legacy sibling device. Device
   // notification preference controls delivery only, not timezone discovery.
-  const siblingTimezone = deviceDocuments
-    .map(document => decodeFirestoreFields(document.fields||{}))
-    .find(device => validTimeZone(device.timezone));
+  const siblingDevices = deviceDocuments.map(document => decodeFirestoreFields(document.fields||{}));
+  const validSiblingTimezones = siblingDevices.filter(device => validTimeZone(device.timezone));
+  const siblingTimezone = validSiblingTimezones[0] || null;
+  stats.devicesWithValidTimezone = (stats.devicesWithValidTimezone || 0) + validSiblingTimezones.length;
+  if (validSiblingTimezones.length) stats.usersWithValidSiblingTimezone = (stats.usersWithValidSiblingTimezone || 0) + 1;
   const fallbackTimezone = workspaceTimezone || (siblingTimezone && siblingTimezone.timezone) || null;
   for (const deviceDocument of deviceDocuments) {
     const deviceId=documentId(deviceDocument);
@@ -354,6 +356,8 @@ async function runScheduler(env) {
     skippedMissingTimezone:0,
     skippedInvalidTimezone:0,
     timezoneFallbackDevices:0,
+    devicesWithValidTimezone:0,
+    usersWithValidSiblingTimezone:0,
     usersWithoutWorkspace:0,
     errors:0
   };
