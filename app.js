@@ -87,7 +87,8 @@
   });
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = { theme: 'dark', themeId: 'loki', themeModes: {}, language: 'fa' };
   if (!settings.themeModes || typeof settings.themeModes !== 'object' || Array.isArray(settings.themeModes)) settings.themeModes = {};
-  // One-time compatibility migration: Pearl was removed; carry its selected mode to Arctic.
+  // Pearl was removed previously; migrate its saved mode to Arctic.
+  // Arctic (Theme 3) remains an active selectable theme.
   if (settings.themeId === 'pearl') {
     if (!['dark', 'light'].includes(settings.themeModes.arctic) && ['dark', 'light'].includes(settings.themeModes.pearl)) {
       settings.themeModes.arctic = settings.themeModes.pearl;
@@ -1191,8 +1192,8 @@
 
       <p class="task-meta" style="margin-top:13px">
         ${text(
-          'یادآوری‌های نسخه فعلی داخل برنامه نمایش داده می‌شوند؛ برای اعلان حتی وقتی برنامه بسته است، اتصال سرویس اعلان در مرحله بعدی اضافه می‌شود.',
-          'This release shows reminders while the app is open. Background notifications can be connected in a later deployment step.'
+          'یادآوری‌ها از طریق زمان‌بند ابری ارسال می‌شوند؛ برای دریافت اعلان هنگام بسته‌بودن برنامه، اتصال اینترنت و مجوز اعلان باید فعال باشد.',
+          'Scheduled reminders are delivered by the cloud scheduler. Internet access and browser notification permission are required while the app is closed.'
         )}
       </p>
     `;
@@ -1767,8 +1768,8 @@
 
           showToast(
             text(
-              'مجوز اعلان فعال و شناسه دستگاه ثبت شد؛ ارسال یادآوری در حالت بسته هنوز به سرور زمان‌بندی نیاز دارد.',
-              'Notification permission is enabled and the device token is registered; scheduled reminders are delivered by the cloud service; notification permission and an internet connection are required.'
+              'مجوز اعلان فعال شد و دستگاه ثبت شد؛ یادآوری‌های زمان‌بندی‌شده از طریق سرویس ابری ارسال می‌شوند.',
+              'Notification permission is enabled and the device is registered; scheduled reminders are sent by the cloud service.'
             )
           );
 
@@ -1887,7 +1888,7 @@
                   tasks = [];
                   routines = [];
                   deletions = [];
-                  settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', pearl: 'dark', arctic: 'dark' }, language: 'fa' };
+                  settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', arctic: 'dark' }, language: 'fa' };
                   settingsUpdatedAt = Date.now();
                   persistedSettingsJson = JSON.stringify(settings);
                   localStorage.setItem('loki_settings_updated_at_v1', String(settingsUpdatedAt));
@@ -1905,7 +1906,7 @@
                 tasks = [];
                 routines = [];
                 deletions = [];
-                settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', pearl: 'dark', arctic: 'dark' }, language: 'fa' };
+                settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', arctic: 'dark' }, language: 'fa' };
                 settingsUpdatedAt = Date.now();
                 persistedSettingsJson = JSON.stringify(settings);
                 localStorage.setItem('loki_settings_updated_at_v1', String(settingsUpdatedAt));
@@ -1948,7 +1949,7 @@
             tasks = [];
             routines = [];
             deletions = [];
-            settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', pearl: 'dark', arctic: 'dark' }, language: 'fa' };
+            settings = { theme: 'dark', themeId: 'loki', themeModes: { loki: 'dark', spider: 'dark', cyber: 'dark', obsidian: 'dark', arctic: 'dark' }, language: 'fa' };
             settingsUpdatedAt = Date.now();
             persistedSettingsJson = JSON.stringify(settings);
             localStorage.setItem('loki_settings_updated_at_v1', String(settingsUpdatedAt));
@@ -2970,53 +2971,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       filterTasks();
     }
 
-    if (e.target.id==='importData'&&e.target.files[0]) {
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        try {
-          const d = JSON.parse(reader.result);
-
-          if (
-            !Array.isArray(d.tasks)||
-            !Array.isArray(d.routines)
-          ) {
-            throw Error();
-          }
-
-          if (d.schemaVersion && (!Number.isInteger(Number(d.schemaVersion)) || Number(d.schemaVersion) > 3 || Number(d.schemaVersion) < 1)) {
-            throw new Error('Unsupported backup version');
-          }
-          const validRecords = list => list.every(item => item && typeof item === 'object' && typeof item.id === 'string' && typeof item.title === 'string' && (!item.completedDates || (Array.isArray(item.completedDates) && item.completedDates.every(day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))));
-          if (!validRecords(d.tasks) || !validRecords(d.routines)) throw new Error('Invalid backup records');
-          const validDeletions = !Array.isArray(d.deletions) || d.deletions.every(item =>
-            item && typeof item === 'object' && ['task','routine'].includes(item.kind) &&
-            typeof item.id === 'string' && Number.isFinite(Number(item.deletedAt))
-          );
-          if (!validDeletions) throw new Error('Invalid backup deletion records');
-          if (!confirm(text('بازیابی، اطلاعات فعلی این فضای کاری را با محتوای فایل جایگزین می‌کند. ادامه می‌دهی؟','Restoring will replace the current workspace with the backup contents. Continue?'))) return;
-          tasks = d.tasks;
-          routines = d.routines;
-          deletions = Array.isArray(d.deletions) ? d.deletions.map(item => ({ ...item, id: String(item.id), deletedAt: Number(item.deletedAt) })) : [];
-          if (d.settings && typeof d.settings === 'object') settings = { ...settings, ...d.settings };
-
-          persist();
-          render();
-
-          showToast(
-            text('اطلاعات بازیابی شد.','Data restored.')
-          );
-
-        } catch {
-          showToast(
-            text('فایل پشتیبان معتبر نیست.','Invalid backup file.')
-          );
-        }
-      };
-
-      reader.readAsText(e.target.files[0]);
-    }
-
     if (e.target.id==='routineRepeat') {
       $('#weekdayPicks').classList.toggle(
         'hidden',
@@ -3132,34 +3086,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       }
     }
 
-
-    if (e.target.id==='exportData') {
-      const blob = new Blob(
-        [
-          JSON.stringify(
-            {
-              schemaVersion: 3,
-              tasks,
-              routines,
-              settings,
-              deletions,
-              exportedAt:new Date().toISOString()
-            },
-            null,
-            2
-          )
-        ],
-        {type:'application/json'}
-      );
-
-      const a = document.createElement('a');
-
-      a.href = URL.createObjectURL(blob);
-      a.download = 'aura-backup.json';
-      a.click();
-
-      URL.revokeObjectURL(a.href);
-    }
 
     if (e.target.id==='lokiPasswordReset') {
       const email = $('#lokiAuthEmail')?.value.trim();

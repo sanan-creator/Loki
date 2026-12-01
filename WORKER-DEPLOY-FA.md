@@ -1,6 +1,6 @@
 # راه‌اندازی زمان‌بند اعلان A.U.R.A روی Cloudflare
 
-این Worker جدا از سایت Pages اجرا می‌شود و هر دقیقه زمان‌بندی را بررسی می‌کند.
+این Worker جدا از سایت Pages اجرا می‌شود و هر دقیقه زمان‌بندی را بررسی می‌کند و برای تحمل تأخیر اجرای Cron، یادآوری سررسیدشده را تا ۹ دقیقه پس از زمان تعیین‌شده قابل ارسال نگه می‌دارد. ثبت تحویل در Firestore از ارسال تکراری جلوگیری می‌کند.
 
 ## ۱) ساخت Worker
 - در Cloudflare وارد Workers & Pages شوید.
@@ -25,5 +25,5 @@
 ## ۵) نکات عملیاتی
 - Worker برای خواندن Firestore و ارسال FCM از Service Account استفاده می‌کند.
 - این Worker مستقل از Firebase Rules کار می‌کند؛ دسترسی آن از Service Account می‌آید.
-- پس از انتشار، در Logs خروجی شمارنده‌های `users`, `devices`, `sent`, `skippedDevices`, `errors` را بررسی کنید.
+- پس از انتشار، در Logs خروجی شمارنده‌های `users`, `devices`, `sent`, `skippedDevices`, `duplicates`, `errors` را بررسی کنید.
 - اگر `skippedDevices` افزایش داشت، بررسی کنید برنامه جدید روی دستگاه اجرا شده و فیلدهای `timezone` و `language` در سند `users/{uid}/devices/{deviceId}` ذخیره شده باشند.
