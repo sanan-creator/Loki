@@ -1477,6 +1477,21 @@
     `;
   }
 
+  const DEVICE_NOTIFICATION_PREFERENCE_KEY = 'aura_device_notifications_enabled_v1';
+  const DEVICE_NOTIFICATION_SYNC_PENDING_KEY = 'aura_device_notifications_sync_pending_v1';
+
+  function deviceNotificationsEnabled() {
+    const saved = localStorage.getItem(DEVICE_NOTIFICATION_PREFERENCE_KEY);
+    if (saved !== null) return saved === 'true';
+    // One-time compatibility with the previous account-wide setting.
+    return Boolean(settings.notificationsEnabled) &&
+      'Notification' in window && Notification.permission === 'granted';
+  }
+
+  function setDeviceNotificationsEnabled(enabled) {
+    localStorage.setItem(DEVICE_NOTIFICATION_PREFERENCE_KEY, enabled ? 'true' : 'false');
+  }
+
   function notificationStatusLabel() {
     if (!('Notification' in window)) {
       return text('این مرورگر اعلان را پشتیبانی نمی‌کند','Notifications unsupported');
@@ -1484,7 +1499,7 @@
 
     if (
       Notification.permission==='granted' &&
-      settings.notificationsEnabled
+      deviceNotificationsEnabled()
     ) {
       return text('فعال','Enabled');
     }
@@ -1631,19 +1646,32 @@
 
   async function syncDeviceTokenRecord(enabled = true) {
     const token = localStorage.getItem('loki_fcm_token');
-    if (!token || !cloudUser || !firebaseDbInstance) return false;
+    if (!token) {
+      localStorage.removeItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+      return false;
+    }
+    if (!cloudUser || !firebaseDbInstance) {
+      localStorage.setItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY, enabled ? 'true' : 'false');
+      return false;
+    }
     const tokenId = await pushTokenDocumentId(token);
-    await firebaseDbInstance.collection('users').doc(cloudUser.uid)
-      .collection('devices').doc(tokenId).set({
-        token,
-        notificationsEnabled: !!enabled,
-        platform: navigator.userAgent || 'unknown',
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-        language: settings.language === 'en' ? 'en' : 'fa',
-        updatedAt: Date.now()
-      }, { merge: true });
-    localStorage.setItem('loki_fcm_token_doc_id', tokenId);
-    return true;
+    try {
+      await firebaseDbInstance.collection('users').doc(cloudUser.uid)
+        .collection('devices').doc(tokenId).set({
+          token,
+          notificationsEnabled: !!enabled,
+          platform: navigator.userAgent || 'unknown',
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          language: settings.language === 'en' ? 'en' : 'fa',
+          updatedAt: Date.now()
+        }, { merge: true });
+      localStorage.setItem('loki_fcm_token_doc_id', tokenId);
+      localStorage.removeItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+      return true;
+    } catch (error) {
+      localStorage.setItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY, enabled ? 'true' : 'false');
+      throw error;
+    }
   }
 
   async function registerFirebasePush(registration) {
@@ -1677,7 +1705,11 @@
     }
 
     localStorage.setItem('loki_fcm_token',token);
-    await syncDeviceTokenRecord(true);
+    const deviceRecordSaved = await syncDeviceTokenRecord(true);
+    if (!deviceRecordSaved) {
+      throw new Error('FCM token was created but could not be associated with a signed-in Firebase account');
+    }
+    setDeviceNotificationsEnabled(true);
 
     if (!firebaseMessagingInstance.__lokiForegroundHandler) {
       firebaseMessagingInstance.onMessage(payload=>{
@@ -1741,8 +1773,7 @@
     }
 
     if (permission==='granted') {
-      settings.notificationsEnabled = true;
-      persist();
+      setDeviceNotificationsEnabled(true);
       render();
 
       try {
@@ -1780,10 +1811,15 @@
           );
 
           showToast(
-            text(
-              'اعلان محلی فعال شد، اما اتصال Firebase کامل نشد. اتصال HTTPS و تنظیمات Firebase را بررسی می‌کنیم.',
-              'Local notifications are enabled, but Firebase Push registration failed. Check HTTPS and Firebase setup.'
-            )
+            !cloudUser
+              ? text(
+                  'مجوز اعلان فعال شد؛ برای ثبت دستگاه و دریافت یادآوری‌های ابری، ابتدا وارد حساب A.U.R.A شو.',
+                  'Notification permission is enabled. Sign in to A.U.R.A to register this device for cloud reminders.'
+                )
+              : text(
+                  'اعلان محلی فعال شد، اما ثبت دستگاه در Firebase کامل نشد. اتصال اینترنت و تنظیمات Firebase را بررسی می‌کنیم.',
+                  'Local notifications are enabled, but Firebase device registration failed. Check the connection and Firebase configuration.'
+                )
           );
         }
 
@@ -1799,8 +1835,7 @@
       }
 
     } else {
-      settings.notificationsEnabled = false;
-      persist();
+      setDeviceNotificationsEnabled(false);
       render();
 
       showToast(
@@ -1929,7 +1964,10 @@
           if (cloudWorkspaceLoaded) {
             try {
               await syncLokiCloud();
-              if (settings.notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+              const pendingDevicePreference = localStorage.getItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+              if (pendingDevicePreference === 'false') {
+                await syncDeviceTokenRecord(false);
+              } else if (deviceNotificationsEnabled() && 'Notification' in window && Notification.permission === 'granted') {
                 const registration = await navigator.serviceWorker.ready;
                 await registerFirebasePush(registration);
               }
@@ -2207,7 +2245,7 @@ function accountSettingsCard() {
             <span>${text('یادآوری‌ها','Reminders')}</span>
 
             <button class="secondary-btn" id="enableNotifications">
-              ${settings.notificationsEnabled
+              ${deviceNotificationsEnabled()
                 ?text('خاموش کردن','Turn off')
                 :text('فعال‌سازی اعلان‌ها','Enable notifications')}
             </button>
@@ -3071,9 +3109,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     }
 
     if (e.target.id==='enableNotifications') {
-      if (settings.notificationsEnabled) {
-        settings.notificationsEnabled = false;
-        persist();
+      if (deviceNotificationsEnabled()) {
+        setDeviceNotificationsEnabled(false);
         syncDeviceTokenRecord(false).catch(error => console.warn('Loki could not update device notification preference:', error));
         render();
 
@@ -3222,7 +3259,26 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     await initializeLokiAuth();
   })().catch(error => console.error('LOKI DATA CORE INIT ERROR:', error));
 
-  window.addEventListener('online', retryPendingCloudWorkspace);
+  window.addEventListener('online', () => {
+    retryPendingCloudWorkspace();
+    if (!cloudUser || !firebaseDbInstance) return;
+
+    const pendingPreference = localStorage.getItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+    if (pendingPreference === 'false') {
+      syncDeviceTokenRecord(false).catch(error => console.warn('A.U.R.A could not sync the disabled notification preference:', error));
+      return;
+    }
+
+    if (
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      deviceNotificationsEnabled()
+    ) {
+      navigator.serviceWorker.ready
+        .then(registration => registerFirebasePush(registration))
+        .catch(error => console.warn('A.U.R.A could not retry device push registration:', error));
+    }
+  });
 
   if (
     'serviceWorker' in navigator &&
