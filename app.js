@@ -1964,7 +1964,10 @@
           if (cloudWorkspaceLoaded) {
             try {
               await syncLokiCloud();
-              if (deviceNotificationsEnabled() && 'Notification' in window && Notification.permission === 'granted') {
+              const pendingDevicePreference = localStorage.getItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
+              if (pendingDevicePreference === 'false') {
+                await syncDeviceTokenRecord(false);
+              } else if (deviceNotificationsEnabled() && 'Notification' in window && Notification.permission === 'granted') {
                 const registration = await navigator.serviceWorker.ready;
                 await registerFirebasePush(registration);
               }
