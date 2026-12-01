@@ -2598,17 +2598,30 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       }
 
     } else {
+      const previousRoutine = id
+        ? routines.find(r=>String(r.id)===String(id))
+        : null;
+      const nextRepeat = $('#routineRepeat').value;
+      const today = new Date();
       const obj = {
         id:id||uid(),
         title,
         notes:$('#itemNotes').value,
         category:$('#itemCategory').value,
         time:$('#routineTime').value||'09:00',
-        repeat:$('#routineRepeat').value,
-        weekdays:$$('#weekdayPicks input:checked')
+        repeat:nextRepeat,
+        weekdays:$('#weekdayPicks input:checked')
           .map(c=>Number(c.value)),
-        weekday:new Date().getDay(),
-        monthDay:jalaliParts(new Date()).day,
+        // Preserve the selected recurrence anchor when editing the same
+        // recurrence type; initialize it only when creating/changing type.
+        weekday:nextRepeat==='weekly' && previousRoutine?.repeat==='weekly' &&
+          previousRoutine.weekday!==undefined
+            ? Number(previousRoutine.weekday)
+            : today.getDay(),
+        monthDay:nextRepeat==='monthly' && previousRoutine?.repeat==='monthly' &&
+          previousRoutine.monthDay!==undefined
+            ? Number(previousRoutine.monthDay)
+            : jalaliParts(today).day,
         confirm:$('#routineConfirm').checked,
         completedDates:id
           ?(routines.find(r=>String(r.id)===String(id))?.completedDates||[])

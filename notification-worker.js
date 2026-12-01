@@ -199,38 +199,83 @@ function routineMatches(routine, local) {
   }
   return false;
 }
+async function getDeliveryMarker(env,token,path) {
+  return firestoreRequest(env,token,path);
+}
 async function claimDelivery(env, token, userId, eventKey, title, body, deviceId) {
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(deviceId+":"+eventKey));
   const markerId=[...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
   const path="users/"+encodeURIComponent(userId)+"/notificationDeliveries/"+markerId;
   const name="projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/"+path;
-  const fields=encodeFields({eventKey,deviceId,title,body,status:"sending",createdAt:new Date().toISOString()});
+  const claimId=crypto.randomUUID();
+  const createdAt=new Date().toISOString();
+  const fields=encodeFields({eventKey,deviceId,title,body,status:"sending",createdAt,claimId});
   try {
     await firestoreRequest(env,token,":commit",{
       method:"POST",
       body:JSON.stringify({writes:[{update:{name,fields},currentDocument:{exists:false}}]})
     });
-    return {path,claimed:true};
+    return {path,claimed:true,claimId};
   } catch (error) {
-    if (/ALREADY_EXISTS|already exists|FAILED_PRECONDITION|Precondition failed|409/.test(error.message)) return {path,claimed:false};
-    throw error;
+    if (!/ALREADY_EXISTS|already exists|FAILED_PRECONDITION|Precondition failed|409/.test(error.message)) throw error;
   }
+
+  // A worker may be terminated after claiming a delivery but before recording
+  // its result. Reclaim only stale "sending" markers, using updateTime as an
+  // optimistic concurrency precondition so overlapping cron runs cannot both win.
+  const existing=await getDeliveryMarker(env,token,path);
+  if (!existing || !existing.fields) return {path,claimed:false,claimId:null};
+  const values=decodeFirestoreFields(existing.fields);
+  const age=Date.now()-Date.parse(values.createdAt||"");
+  const staleAfterMs=15*60*1000;
+  if (values.status!=="sending" || !Number.isFinite(age) || age<staleAfterMs || !existing.updateTime) {
+    return {path,claimed:false,claimId:null};
+  }
+  const reclaimUrl="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+
+    "/databases/(default)/documents/"+path+
+    "?updateMask.fieldPaths=status&updateMask.fieldPaths=createdAt&updateMask.fieldPaths=claimId"+
+    "&currentDocument.updateTime="+encodeURIComponent(existing.updateTime);
+  const reclaim=await fetch(reclaimUrl,{
+    method:"PATCH",
+    headers:{authorization:"Bearer "+token,"content-type":"application/json"},
+    body:JSON.stringify({fields:{
+      status:{stringValue:"sending"},
+      createdAt:{stringValue:createdAt},
+      claimId:{stringValue:claimId}
+    }})
+  });
+  if (reclaim.ok) return {path,claimed:true,claimId};
+  if (reclaim.status===409 || reclaim.status===400 || reclaim.status===412) return {path,claimed:false,claimId:null};
+  const details=await reclaim.text();
+  throw new Error("Could not reclaim stale reminder marker ("+reclaim.status+"): "+details.slice(0,300));
 }
-async function releaseDelivery(env,token,path) {
+async function releaseDelivery(env,token,path,claimId) {
   try {
-    const url="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+"/databases/(default)/documents/"+path;
-    await fetch(url,{method:"DELETE",headers:{authorization:"Bearer "+token}});
+    const existing=await getDeliveryMarker(env,token,path);
+    if (!existing || decodeFirestoreFields(existing.fields||{}).claimId!==claimId || !existing.updateTime) return;
+    const url="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+
+      "/databases/(default)/documents/"+path+
+      "?currentDocument.updateTime="+encodeURIComponent(existing.updateTime);
+    const response=await fetch(url,{method:"DELETE",headers:{authorization:"Bearer "+token}});
+    if (!response.ok && response.status!==404) console.warn("Could not release failed reminder claim:",response.status);
   } catch (error) { console.warn("Could not release failed reminder claim:",error); }
 }
-async function markDeliverySent(env,token,path) {
+async function markDeliverySent(env,token,path,claimId) {
+  const existing=await getDeliveryMarker(env,token,path);
+  if (!existing || decodeFirestoreFields(existing.fields||{}).claimId!==claimId || !existing.updateTime) return false;
   const url="https://firestore.googleapis.com/v1/projects/"+env.FIREBASE_PROJECT_ID+
-    "/databases/(default)/documents/"+path+"?updateMask.fieldPaths=status";
+    "/databases/(default)/documents/"+path+
+    "?updateMask.fieldPaths=status&currentDocument.updateTime="+encodeURIComponent(existing.updateTime);
   const response=await fetch(url,{
     method:"PATCH",
     headers:{authorization:"Bearer "+token,"content-type":"application/json"},
     body:JSON.stringify({fields:{status:{stringValue:"sent"}}})
   });
-  if (!response.ok) console.warn("Could not mark reminder as sent:",response.status);
+  if (!response.ok) {
+    console.warn("Could not mark reminder as sent:",response.status);
+    return false;
+  }
+  return true;
 }
 async function sendPush(env,accessToken,device,title,body,eventKey) {
   const response=await fetch(FCM_BASE+env.FIREBASE_PROJECT_ID+"/messages:send",{
@@ -257,10 +302,10 @@ async function sendOnce(env,accessToken,userId,deviceId,device,eventKey,title,bo
   if (!claim.claimed) return "duplicate";
   try {
     await sendPush(env,accessToken,device,title,body,eventKey);
-    await markDeliverySent(env,accessToken,claim.path);
+    await markDeliverySent(env,accessToken,claim.path,claim.claimId);
     return "sent";
   } catch (error) {
-    await releaseDelivery(env,accessToken,claim.path);
+    await releaseDelivery(env,accessToken,claim.path,claim.claimId);
     if (error.fcmCode==="UNREGISTERED") {
       await firestoreRequest(env,accessToken,
         "users/"+encodeURIComponent(userId)+"/devices/"+encodeURIComponent(deviceId)+"?updateMask.fieldPaths=notificationsEnabled",
@@ -281,18 +326,20 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const tasks=Array.isArray(workspace.tasks)?workspace.tasks:[];
   const routines=Array.isArray(workspace.routines)?workspace.routines:[];
   // Legacy device records may not contain a timezone. Prefer an explicit
-  // workspace timezone, otherwise inherit a valid timezone from another
-  // enabled device belonging to the same account. Never guess UTC: that
-  // could deliver reminders at an unexpected local time.
+  // workspace timezone; otherwise inherit only when all known sibling devices
+  // agree on one timezone. Never guess UTC or choose an arbitrary sibling.
   const workspaceTimezone = validTimeZone(workspace.timezone) ? workspace.timezone : null;
   // Timezone may exist on a disabled/legacy sibling device. Device
   // notification preference controls delivery only, not timezone discovery.
   const siblingDevices = deviceDocuments.map(document => decodeFirestoreFields(document.fields||{}));
   const validSiblingTimezones = siblingDevices.filter(device => validTimeZone(device.timezone));
-  const siblingTimezone = validSiblingTimezones[0] || null;
+  const uniqueSiblingTimezones = [...new Set(validSiblingTimezones.map(device => device.timezone))];
   stats.devicesWithValidTimezone = (stats.devicesWithValidTimezone || 0) + validSiblingTimezones.length;
-  if (validSiblingTimezones.length) stats.usersWithValidSiblingTimezone = (stats.usersWithValidSiblingTimezone || 0) + 1;
-  const fallbackTimezone = workspaceTimezone || (siblingTimezone && siblingTimezone.timezone) || null;
+  if (uniqueSiblingTimezones.length===1) stats.usersWithValidSiblingTimezone = (stats.usersWithValidSiblingTimezone || 0) + 1;
+  // Only inherit a sibling timezone when every known device agrees. Choosing
+  // an arbitrary first device can schedule reminders at the wrong local time
+  // for accounts whose devices are in different time zones.
+  const fallbackTimezone = workspaceTimezone || (uniqueSiblingTimezones.length===1 ? uniqueSiblingTimezones[0] : null);
   for (const deviceDocument of deviceDocuments) {
     const deviceId=documentId(deviceDocument);
     const device=decodeFirestoreFields(deviceDocument.fields||{});
