@@ -280,6 +280,17 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const workspace=decodeFirestoreFields(workspaceDocument.fields);
   const tasks=Array.isArray(workspace.tasks)?workspace.tasks:[];
   const routines=Array.isArray(workspace.routines)?workspace.routines:[];
+  // Legacy device records may not contain a timezone. Prefer an explicit
+  // workspace timezone, otherwise inherit a valid timezone from another
+  // enabled device belonging to the same account. Never guess UTC: that
+  // could deliver reminders at an unexpected local time.
+  const workspaceTimezone = validTimeZone(workspace.timezone) ? workspace.timezone : null;
+  const siblingTimezone = deviceDocuments
+    .map(document => decodeFirestoreFields(document.fields||{}))
+    .find(device => device.notificationsEnabled === true &&
+      typeof device.token === "string" && device.token.trim() &&
+      validTimeZone(device.timezone));
+  const fallbackTimezone = workspaceTimezone || (siblingTimezone && siblingTimezone.timezone) || null;
   for (const deviceDocument of deviceDocuments) {
     const deviceId=documentId(deviceDocument);
     const device=decodeFirestoreFields(deviceDocument.fields||{});
@@ -289,13 +300,16 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
     if (typeof device.token!=="string" || !device.token.trim()) {
       stats.skippedDevices++; stats.skippedMissingToken++; continue;
     }
-    if (!device.timezone) {
-      stats.skippedDevices++; stats.skippedMissingTimezone++; continue;
+    const ownTimezone = validTimeZone(device.timezone) ? device.timezone : null;
+    const effectiveTimezone = ownTimezone || fallbackTimezone;
+    if (!effectiveTimezone) {
+      stats.skippedDevices++;
+      if (!device.timezone) stats.skippedMissingTimezone++;
+      else stats.skippedInvalidTimezone++;
+      continue;
     }
-    if (!validTimeZone(device.timezone)) {
-      stats.skippedDevices++; stats.skippedInvalidTimezone++; continue;
-    }
-    const local=localParts(now,device.timezone);
+    if (!ownTimezone) stats.timezoneFallbackDevices++;
+    const local=localParts(now,effectiveTimezone);
     const fa=device.language!=="en";
     const taskTitle=fa?"یادآوری کار در A.U.R.A":"A.U.R.A task reminder";
     const routineTitle=fa?"یادآوری روتین در A.U.R.A":"A.U.R.A routine reminder";
@@ -339,6 +353,7 @@ async function runScheduler(env) {
     skippedMissingToken:0,
     skippedMissingTimezone:0,
     skippedInvalidTimezone:0,
+    timezoneFallbackDevices:0,
     usersWithoutWorkspace:0,
     errors:0
   };
