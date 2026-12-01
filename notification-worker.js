@@ -272,7 +272,7 @@ async function sendOnce(env,accessToken,userId,deviceId,device,eventKey,title,bo
 }
 async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const userPath="users/"+encodeURIComponent(userId);
-  const workspaceDocument=await firestorestoreRequest(env,accessToken,userPath+"/loki/main");
+  const workspaceDocument=await firestoreRequest(env,accessToken,userPath+"/loki/main");
   if (!workspaceDocument || !workspaceDocument.fields) {
     stats.usersWithoutWorkspace++;
     return;
