@@ -287,8 +287,17 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   for (const deviceDocument of deviceDocuments) {
     const deviceId=documentId(deviceDocument);
     const device=decodeFirestoreFields(deviceDocument.fields||{});
-    if (!device.notificationsEnabled || !device.token || !device.timezone || !validTimeZone(device.timezone)) {
-      stats.skippedDevices++; continue;
+    if (!device.notificationsEnabled) {
+      stats.skippedDevices++; stats.skippedDisabled++; continue;
+    }
+    if (!device.token) {
+      stats.skippedDevices++; stats.skippedMissingToken++; continue;
+    }
+    if (!device.timezone) {
+      stats.skippedDevices++; stats.skippedMissingTimezone++; continue;
+    }
+    if (!validTimeZone(device.timezone)) {
+      stats.skippedDevices++; stats.skippedInvalidTimezone++; continue;
     }
     const local=localParts(now,device.timezone);
     const fa=device.language!=="en";
@@ -329,7 +338,11 @@ async function runScheduler(env) {
     if (!usersById.has(userId)) usersById.set(userId,[]);
     usersById.get(userId).push(deviceDocument);
   }
-  const stats={users:usersById.size,devices:enabledDevices.length,sent:0,duplicates:0,skippedDevices:0,errors:0};
+  const stats={
+    users:usersById.size, devices:enabledDevices.length, sent:0, duplicates:0,
+    skippedDevices:0, skippedDisabled:0, skippedMissingToken:0,
+    skippedMissingTimezone:0, skippedInvalidTimezone:0, errors:0
+  };
   const now=new Date();
   for (const [userId,deviceDocuments] of usersById) {
     try { await processUser(env,accessToken,userId,deviceDocuments,now,stats); }
