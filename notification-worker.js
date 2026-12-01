@@ -280,19 +280,15 @@ async function processUser(env,accessToken,userId,deviceDocuments,now,stats) {
   const workspace=decodeFirestoreFields(workspaceDocument.fields);
   const tasks=Array.isArray(workspace.tasks)?workspace.tasks:[];
   const routines=Array.isArray(workspace.routines)?workspace.routines:[];
-  // Legacy device records may not contain a timezone. Prefer an explicit
-  // workspace timezone, otherwise inherit a valid timezone from another
-  // enabled device belonging to the same account. Never guess UTC: that
-  // could deliver reminders at an unexpected local time.
+  // A device must use its own timezone. A workspace-level timezone is a
+  // safe fallback only when explicitly configured; borrowing a sibling
+  // device's timezone can send reminders at the wrong local time.
   const workspaceTimezone = validTimeZone(workspace.timezone) ? workspace.timezone : null;
-  // Timezone may exist on a disabled/legacy sibling device. Device
-  // notification preference controls delivery only, not timezone discovery.
   const siblingDevices = deviceDocuments.map(document => decodeFirestoreFields(document.fields||{}));
   const validSiblingTimezones = siblingDevices.filter(device => validTimeZone(device.timezone));
-  const siblingTimezone = validSiblingTimezones[0] || null;
   stats.devicesWithValidTimezone = (stats.devicesWithValidTimezone || 0) + validSiblingTimezones.length;
   if (validSiblingTimezones.length) stats.usersWithValidSiblingTimezone = (stats.usersWithValidSiblingTimezone || 0) + 1;
-  const fallbackTimezone = workspaceTimezone || (siblingTimezone && siblingTimezone.timezone) || null;
+  const fallbackTimezone = workspaceTimezone;
   for (const deviceDocument of deviceDocuments) {
     const deviceId=documentId(deviceDocument);
     const device=decodeFirestoreFields(deviceDocument.fields||{});

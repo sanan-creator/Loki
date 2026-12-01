@@ -2607,8 +2607,14 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         repeat:$('#routineRepeat').value,
         weekdays:$$('#weekdayPicks input:checked')
           .map(c=>Number(c.value)),
-        weekday:new Date().getDay(),
-        monthDay:jalaliParts(new Date()).day,
+        // Preserve the original recurrence anchor when editing. Recomputing
+        // these values from today's date silently shifts weekly/monthly routines.
+        weekday:id
+          ?(routines.find(r=>String(r.id)===String(id))?.weekday ?? new Date().getDay())
+          :new Date().getDay(),
+        monthDay:id
+          ?(routines.find(r=>String(r.id)===String(id))?.monthDay ?? jalaliParts(new Date()).day)
+          :jalaliParts(new Date()).day,
         confirm:$('#routineConfirm').checked,
         completedDates:id
           ?(routines.find(r=>String(r.id)===String(id))?.completedDates||[])

@@ -84,11 +84,23 @@ try {
 
       if (/tap to copy the url for this app/i.test(`${title} ${body}`)) return;
 
+      const notificationData = payload && payload.data || {};
+      const requestedUrl = typeof notificationData.url === 'string'
+        ? notificationData.url
+        : './';
+      const reminderKey = typeof notificationData.reminderKey === 'string'
+        ? notificationData.reminderKey
+        : '';
+
       self.registration.showNotification(title, {
         body,
         icon: './icon-192.png',
         badge: './icon-192.png',
-        data: { url: './' }
+        tag: reminderKey || undefined,
+        renotify: false,
+        data: { url: requestedUrl, reminderKey }
+      }).catch(error => {
+        console.error('A.U.R.A could not display a background reminder:', error);
       });
     });
   }
@@ -99,15 +111,15 @@ try {
   );
 }
 
-const CACHE_NAME = 'aura-cache-release-v39';
+const CACHE_NAME = 'aura-cache-release-v40';
 
 // Core app files are required. Icons are cached when present, but a missing
 // optional icon must not prevent the Service Worker from installing.
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=39',
-  './app.js?v=39',
+  './styles.css?v=40',
+  './app.js?v=40',
   './manifest.webmanifest'
 ];
 
