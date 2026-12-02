@@ -13,7 +13,7 @@
   <link rel="icon" href="icon.svg?v=22" type="image/svg+xml">
   <link rel="icon" href="favicon-64.png?v=22" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=40">
+  <link rel="stylesheet" href="styles.css?v=41">
 </head>
 <body>
   <script>
@@ -84,9 +84,26 @@
           <input id="routineTime" type="time" value="09:00">
         </div>
         <label data-i18n="repeat">تکرار</label>
-        <select id="routineRepeat"><option value="daily">هر روز</option><option value="weekdays">روزهای انتخابی هفته</option><option value="weekly">هر هفته</option><option value="monthly">ماهانه</option></select>
-        <div class="weekday-picks" id="weekdayPicks">
-          <label><input type="checkbox" value="6"> ش</label><label><input type="checkbox" value="0"> ی</label><label><input type="checkbox" value="1"> د</label><label><input type="checkbox" value="2"> س</label><label><input type="checkbox" value="3"> چ</label><label><input type="checkbox" value="4"> پ</label><label><input type="checkbox" value="5"> ج</label>
+        <select id="routineRepeat"><option value="daily">هر روز</option><option value="weekly">هفتگی (انتخاب یک یا چند روز)</option><option value="monthly">ماهانه</option></select>
+        <div class="field hidden" id="weeklyFields">
+          <label>روزهای هفته</label>
+          <div class="weekday-picks" id="weekdayPicks">
+            <label><input type="checkbox" value="6"> ش</label><label><input type="checkbox" value="0"> ی</label><label><input type="checkbox" value="1"> د</label><label><input type="checkbox" value="2"> س</label><label><input type="checkbox" value="3"> چ</label><label><input type="checkbox" value="4"> پ</label><label><input type="checkbox" value="5"> ج</label>
+          </div>
+        </div>
+        <div class="form-grid hidden" id="monthlyFields">
+          <div class="field">
+            <label for="routineMonthDay">روز ماه شمسی (۱ تا ۳۱)</label>
+            <input id="routineMonthDay" type="number" min="1" max="31" step="1" value="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="routineMonthlyPolicy">اگر آن روز در ماه نبود</label>
+            <select id="routineMonthlyPolicy">
+              <option value="lastDay">اجرا در آخرین روز همان ماه</option>
+              <option value="skip">رد کردن آن ماه</option>
+              <option value="nextMonth">اجرا در روز اول ماه بعد</option>
+            </select>
+          </div>
         </div>
         <label class="check-row"><input type="checkbox" id="routineConfirm"> <span data-i18n="confirmCompletion">برای این روتین تأیید انجام‌شدن هم داشته باش</span></label>
       </div>
@@ -118,6 +135,6 @@
       </div>
     </div>
   </dialog>
-  <script src="app.js?v=40"></script>
+  <script src="app.js?v=41"></script>
 </body>
 </html>

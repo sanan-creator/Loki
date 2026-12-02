@@ -188,14 +188,56 @@ function isDue(time, local, windowMinutes=9) {
   const current=Number(local.hour)*60+Number(local.minute);
   return current>=target && current<=target+windowMinutes;
 }
+function jalaliLeap(year) {
+  const breaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+  const div=(a,b)=>Math.floor(a/b);
+  const mod=(a,b)=>a-Math.floor(a/b)*b;
+  let leapJ=-14, jp=breaks[0], jump=0;
+  for (let i=1;i<breaks.length;i++) {
+    const jm=breaks[i]; jump=jm-jp;
+    if (year<jm) break;
+    leapJ+=div(jump,33)*8+div(mod(jump,33),4);
+    jp=jm;
+  }
+  let n=year-jp;
+  leapJ+=div(n,33)*8+div(mod(n,33)+3,4);
+  if (mod(jump,33)===4 && jump-n===4) leapJ++;
+  const gy=year+621;
+  const leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150;
+  const march=20+leapJ-leapG;
+  if (jump-n<6) n=n-jump+div(jump+4,33)*33;
+  let leap=mod(mod(n+1,33)-1,4);
+  if (leap===-1) leap=4;
+  return leap;
+}
+function jalaliMonthLength(year, month) {
+  if (month<=6) return 31;
+  if (month<=11) return 30;
+  return jalaliLeap(year)===0 ? 30 : 29;
+}
 function routineMatches(routine, local) {
   if (!routine.enabled || !routine.time) return false;
   if (routine.repeat==="daily") return true;
-  if (routine.repeat==="weekdays") return Array.isArray(routine.weekdays) && routine.weekdays.map(Number).includes(local.weekday);
-  if (routine.repeat==="weekly") return Number(routine.weekday)===local.weekday;
+  if (routine.repeat==="weekdays" || routine.repeat==="weekly") {
+    const selected=Array.isArray(routine.weekdays) ? routine.weekdays.map(Number) : [];
+    if (selected.length) return selected.includes(local.weekday);
+    return routine.weekday!==undefined && Number(routine.weekday)===local.weekday;
+  }
   if (routine.repeat==="monthly") {
-    try { return jalaliParts(local).day===Number(routine.monthDay||1); }
-    catch { return false; }
+    try {
+      const p=jalaliParts(local);
+      const target=Number(routine.monthDay||1);
+      const policy=routine.monthlyPolicy||"lastDay";
+      const monthLength=jalaliMonthLength(p.year,p.month);
+      if (policy==="nextMonth" && p.day===1) {
+        const previousMonth=p.month===1 ? 12 : p.month-1;
+        const previousYear=p.month===1 ? p.year-1 : p.year;
+        if (target>jalaliMonthLength(previousYear,previousMonth)) return true;
+      }
+      if (target<=monthLength) return p.day===target;
+      if (policy==="lastDay") return p.day===monthLength;
+      return false;
+    } catch { return false; }
   }
   return false;
 }
