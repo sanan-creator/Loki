@@ -227,16 +227,10 @@ function routineMatches(routine, local) {
     try {
       const p=jalaliParts(local);
       const target=Number(routine.monthDay||1);
-      const policy=routine.monthlyPolicy||"lastDay";
+      const policy=routine.monthlyPolicy==="firstDay" ? "firstDay" : "lastDay";
       const monthLength=jalaliMonthLength(p.year,p.month);
-      if (policy==="nextMonth" && p.day===1) {
-        const previousMonth=p.month===1 ? 12 : p.month-1;
-        const previousYear=p.month===1 ? p.year-1 : p.year;
-        if (target>jalaliMonthLength(previousYear,previousMonth)) return true;
-      }
       if (target<=monthLength) return p.day===target;
-      if (policy==="lastDay") return p.day===monthLength;
-      return false;
+      return policy==="firstDay" ? p.day===1 : p.day===monthLength;
     } catch { return false; }
   }
   return false;

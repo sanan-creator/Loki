@@ -926,16 +926,10 @@
 
     if (r.repeat==='monthly') {
       const target = Number(r.monthDay||1);
-      const policy = r.monthlyPolicy||'lastDay';
+      const policy = r.monthlyPolicy==='firstDay' ? 'firstDay' : 'lastDay';
       const monthLength = jalaliMonthLength(p.year,p.month);
-      if (policy==='nextMonth' && p.day===1) {
-        const previous = shiftJalaliMonth(date,-1);
-        const previousParts = jalaliParts(previous);
-        if (target>jalaliMonthLength(previousParts.year,previousParts.month)) return true;
-      }
       if (target<=monthLength) return p.day===target;
-      if (policy==='lastDay') return p.day===monthLength;
-      return false;
+      return policy==='firstDay' ? p.day===1 : p.day===monthLength;
     }
 
     return false;
@@ -2510,9 +2504,10 @@ function accountSettingsCard() {
     $('#taskDetailPriority').textContent = item.enabled ? text('فعال','Enabled') : text('غیرفعال','Disabled');
     $('#taskDetailPriority').className = `tag ${item.enabled?'normal':'urgent'}`;
     const monthlyPolicies = {
-      lastDay:text('آخرین روز همان ماه','Last day of that month'),
-      skip:text('رد کردن آن ماه','Skip that month'),
-      nextMonth:text('روز اول ماه بعد','First day of next month')
+      firstDay:text('اول هر ماه','First day of the month'),
+      lastDay:text('آخر هر ماه','Last day of the month'),
+      skip:text('آخر هر ماه','Last day of the month'),
+      nextMonth:text('اول هر ماه','First day of the month')
     };
     const recurrenceDetail = item.repeat==='monthly'
       ?` · ${text('روز','Day')} ${item.monthDay||1} · ${monthlyPolicies[item.monthlyPolicy||'lastDay']||monthlyPolicies.lastDay}`
@@ -2571,7 +2566,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#routineTime').value = item?.time||'09:00';
     $('#routineConfirm').checked = !!item?.confirm;
     $('#routineMonthDay').value = item?.monthDay||jalaliParts(new Date()).day;
-    $('#routineMonthlyPolicy').value = item?.monthlyPolicy||'lastDay';
+    $('#routineMonthlyPolicy').value = item?.monthlyPolicy==='nextMonth'?'firstDay':(item?.monthlyPolicy==='firstDay'?'firstDay':'lastDay');
 
     const legacyWeekdays = Array.isArray(item?.weekdays)
       ?item.weekdays
