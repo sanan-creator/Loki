@@ -2506,18 +2506,12 @@ function accountSettingsCard() {
     $('#taskDetailCategory').textContent = catName(item.category);
     $('#taskDetailPriority').textContent = item.enabled ? text('فعال','Enabled') : text('غیرفعال','Disabled');
     $('#taskDetailPriority').className = `tag ${item.enabled?'normal':'urgent'}`;
-    const monthlyPolicies = {
-      firstDay:text('اول هر ماه','First day of the month'),
-      lastDay:text('آخر هر ماه','Last day of the month'),
-      skip:text('آخر هر ماه','Last day of the month'),
-      nextMonth:text('اول هر ماه','First day of the month')
-    };
     const recurrenceDetail = item.repeat==='monthly'
       ? item.monthlyMode==='firstDay'
         ?` · ${text('اول هر ماه','First day of each month')}`
         : item.monthlyMode==='lastDay'
           ?` · ${text('آخر هر ماه','Last day of each month')}`
-          :` · ${text('روز','Day')} ${item.monthDay||1} · ${monthlyPolicies[item.monthlyPolicy||'lastDay']||monthlyPolicies.lastDay}`
+          :` · ${text('روز','Day')} ${item.monthDay||1}`
       :(item.repeat==='weekly'||item.repeat==='weekdays')&&days
         ?' · '+days
         :'';
@@ -2540,9 +2534,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     const mode = modeField.value;
     const specific = mode === 'specificDay';
     const dayField = $('#routineMonthDayField');
-    const policyField = $('#routineMonthlyPolicyField');
     if (dayField) dayField.classList.toggle('hidden', !specific);
-    if (policyField) policyField.classList.toggle('hidden', !specific);
     const dayInput = $('#routineMonthDay');
     if (dayInput && mode === 'firstDay') dayInput.value = 1;
     if (dayInput && mode === 'lastDay') dayInput.value = 31;
@@ -2592,8 +2584,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       monthlyModeField.value = ['firstDay','lastDay'].includes(item?.monthlyMode) ? item.monthlyMode : 'specificDay';
       syncMonthlyModeFields();
     }
-    const monthlyPolicyField = $('#routineMonthlyPolicy');
-    if (monthlyPolicyField) monthlyPolicyField.value = item?.monthlyPolicy==='nextMonth'?'firstDay':(item?.monthlyPolicy==='firstDay'?'firstDay':'lastDay');
 
     const legacyWeekdays = Array.isArray(item?.weekdays)
       ?item.weekdays
@@ -2671,7 +2661,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
           ?(($('#routineMonthlyMode')?.value||'specificDay')==='firstDay' ? 1 : ($('#routineMonthlyMode')?.value||'specificDay')==='lastDay' ? 31 : Number($('#routineMonthDay')?.value||1))
           :(id?(routines.find(r=>String(r.id)===String(id))?.monthDay ?? jalaliParts(new Date()).day):jalaliParts(new Date()).day),
         monthlyMode:$('#routineRepeat').value==='monthly' ? ($('#routineMonthlyMode')?.value||'specificDay') : (id?(routines.find(r=>String(r.id)===String(id))?.monthlyMode||'specificDay'):'specificDay'),
-        monthlyPolicy:$('#routineMonthlyPolicy')?.value||'lastDay',
+        // Keep any legacy fallback preference unchanged when editing an existing routine.
+        monthlyPolicy:id?(routines.find(r=>String(r.id)===String(id))?.monthlyPolicy||'lastDay'):'lastDay',
         confirm:$('#routineConfirm').checked,
         completedDates:id
           ?(routines.find(r=>String(r.id)===String(id))?.completedDates||[])
