@@ -2535,12 +2535,17 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   }
 
   function syncMonthlyModeFields() {
-    const mode = $('#routineMonthlyMode').value;
+    const modeField = $('#routineMonthlyMode');
+    if (!modeField) return;
+    const mode = modeField.value;
     const specific = mode === 'specificDay';
-    $('#routineMonthDayField').classList.toggle('hidden', !specific);
-    $('#routineMonthlyPolicyField').classList.toggle('hidden', !specific);
-    if (mode === 'firstDay') $('#routineMonthDay').value = 1;
-    if (mode === 'lastDay') $('#routineMonthDay').value = 31;
+    const dayField = $('#routineMonthDayField');
+    const policyField = $('#routineMonthlyPolicyField');
+    if (dayField) dayField.classList.toggle('hidden', !specific);
+    if (policyField) policyField.classList.toggle('hidden', !specific);
+    const dayInput = $('#routineMonthDay');
+    if (dayInput && mode === 'firstDay') dayInput.value = 1;
+    if (dayInput && mode === 'lastDay') dayInput.value = 31;
   }
 
   function openModal(kind,id=null,prefill=null) {
@@ -2582,9 +2587,13 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#routineTime').value = item?.time||'09:00';
     $('#routineConfirm').checked = !!item?.confirm;
     $('#routineMonthDay').value = item?.monthDay||jalaliParts(new Date()).day;
-    $('#routineMonthlyMode').value = ['firstDay','lastDay'].includes(item?.monthlyMode) ? item.monthlyMode : 'specificDay';
-    $('#routineMonthlyPolicy').value = item?.monthlyPolicy==='nextMonth'?'firstDay':(item?.monthlyPolicy==='firstDay'?'firstDay':'lastDay');
-    syncMonthlyModeFields();
+    const monthlyModeField = $('#routineMonthlyMode');
+    if (monthlyModeField) {
+      monthlyModeField.value = ['firstDay','lastDay'].includes(item?.monthlyMode) ? item.monthlyMode : 'specificDay';
+      syncMonthlyModeFields();
+    }
+    const monthlyPolicyField = $('#routineMonthlyPolicy');
+    if (monthlyPolicyField) monthlyPolicyField.value = item?.monthlyPolicy==='nextMonth'?'firstDay':(item?.monthlyPolicy==='firstDay'?'firstDay':'lastDay');
 
     const legacyWeekdays = Array.isArray(item?.weekdays)
       ?item.weekdays
@@ -2659,10 +2668,10 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
           ?Number($$('#weekdayPicks input:checked')[0].value)
           :(id?(routines.find(r=>String(r.id)===String(id))?.weekday ?? new Date().getDay()):new Date().getDay()),
         monthDay:$('#routineRepeat').value==='monthly'
-          ?($('#routineMonthlyMode').value==='firstDay' ? 1 : $('#routineMonthlyMode').value==='lastDay' ? 31 : Number($('#routineMonthDay').value))
+          ?(($('#routineMonthlyMode')?.value||'specificDay')==='firstDay' ? 1 : ($('#routineMonthlyMode')?.value||'specificDay')==='lastDay' ? 31 : Number($('#routineMonthDay')?.value||1))
           :(id?(routines.find(r=>String(r.id)===String(id))?.monthDay ?? jalaliParts(new Date()).day):jalaliParts(new Date()).day),
-        monthlyMode:$('#routineRepeat').value==='monthly' ? $('#routineMonthlyMode').value : (id?(routines.find(r=>String(r.id)===String(id))?.monthlyMode||'specificDay'):'specificDay'),
-        monthlyPolicy:$('#routineMonthlyPolicy').value||'lastDay',
+        monthlyMode:$('#routineRepeat').value==='monthly' ? ($('#routineMonthlyMode')?.value||'specificDay') : (id?(routines.find(r=>String(r.id)===String(id))?.monthlyMode||'specificDay'):'specificDay'),
+        monthlyPolicy:$('#routineMonthlyPolicy')?.value||'lastDay',
         confirm:$('#routineConfirm').checked,
         completedDates:id
           ?(routines.find(r=>String(r.id)===String(id))?.completedDates||[])
