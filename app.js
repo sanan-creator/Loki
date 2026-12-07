@@ -1736,11 +1736,20 @@
         if (/tap to copy the url for this app/i.test(`${title} ${body}`)) return;
 
         if (Notification.permission==='granted') {
+          const reminderKey = typeof payload?.data?.reminderKey === 'string'
+            ?payload.data.reminderKey
+            :'';
+          const requestedUrl = typeof payload?.data?.url === 'string'
+            ?payload.data.url
+            :'./';
+
           registration.showNotification(title,{
             body,
             icon:'./icon-192.png',
             badge:'./icon-192.png',
-            tag:'loki-fcm-foreground'
+            tag:reminderKey||'loki-fcm-foreground',
+            renotify:false,
+            data:{url:requestedUrl,reminderKey}
           });
         }
       });

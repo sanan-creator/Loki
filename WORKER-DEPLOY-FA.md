@@ -1,29 +1,28 @@
 # راه‌اندازی زمان‌بند اعلان A.U.R.A روی Cloudflare
 
-این Worker جدا از سایت Pages اجرا می‌شود و هر دقیقه زمان‌بندی را بررسی می‌کند و برای تحمل تأخیر اجرای Cron، یادآوری سررسیدشده را تا ۹ دقیقه پس از زمان تعیین‌شده قابل ارسال نگه می‌دارد. ثبت تحویل در Firestore از ارسال تکراری جلوگیری می‌کند.
+این Worker مستقل از Cloudflare Pages است و هر دقیقه تسک‌ها و روتین‌های سررسیدشده را بررسی می‌کند.
 
-## ۱) ساخت Worker
-- در Cloudflare وارد Workers & Pages شوید.
-- Create application → Create Worker را انتخاب کنید.
-- نام Worker را `aura-notification-scheduler` بگذارید.
-- محتوای فایل `notification-worker.js` را در ویرایشگر Worker قرار دهید و Deploy کنید.
+## تنظیم Worker
+- نام: `aura-notification-scheduler`
+- فایل اصلی: `notification-worker.js`
+- Cron Trigger: `* * * * *`
 
-## ۲) تنظیم متغیرها و Secretها
-در Settings → Variables and Secrets این موارد را اضافه کنید:
-- Variable: `FIREBASE_PROJECT_ID` = شناسه پروژه Firebase خودتان.
-- Secret: `FIREBASE_SERVICE_ACCOUNT_JSON` = کل محتوای JSON حساب سرویس Firebase Admin.
+در Settings → Variables and Secrets:
+- Variable: `FIREBASE_PROJECT_ID` = `loki-2d9d9`
+- Secret: `FIREBASE_SERVICE_ACCOUNT_JSON` = محتوای کامل JSON حساب سرویس Firebase Admin همان پروژه
 
-هرگز فایل Service Account یا کلید خصوصی آن را در GitHub عمومی، سایت Pages یا چت قرار ندهید.
+فایل JSON حساب سرویس و کلید خصوصی آن نباید در GitHub یا فایل‌های عمومی سایت قرار بگیرند.
 
-## ۳) فعال‌کردن زمان‌بند
-در Settings → Triggers → Cron Triggers مقدار `* * * * *` را اضافه کنید (هر یک دقیقه).
+## منطق تحویل
+- Worker هر دقیقه اجرا می‌شود.
+- یادآوری تا ۹ دقیقه پس از زمان برنامه‌ریزی‌شده واجد شرایط ارسال است.
+- claim اتمیک در Firestore از ارسال هم‌زمان تکراری جلوگیری می‌کند.
+- claim با وضعیت `sending` پس از ۳ دقیقه و با شرط `updateTime` قابل بازیابی است؛ این بازه داخل پنجره ۹ دقیقه‌ای قرار دارد.
+- پس از خطای ارسال، claim همان تلاش آزاد می‌شود. توکن‌هایی که FCM آن‌ها را `UNREGISTERED` اعلام کند غیرفعال می‌شوند.
+- منطقه زمانی دستگاه، سپس workspace و در نهایت توافق یکتای timezone دستگاه‌های معتبر هم‌حساب مبنای زمان محلی است. مقدار خالی یا نامعتبر معتبر محسوب نمی‌شود.
 
-## ۴) بررسی اولیه
-مسیر `/health` را در آدرس Worker باز کنید؛ باید JSON با `status: online` و `cron: every minute` نمایش دهد.
-این فقط سلامت Worker را تأیید می‌کند؛ ارسال واقعی اعلان باید با یک دستگاه دارای مجوز Push و زمان یادآوری نزدیک آزمایش شود.
+## بررسی سلامت
+مسیر `/health` باید JSON با `status: online` و `cron: every minute` نمایش دهد. این endpoint فقط در دسترس بودن Worker را بررسی می‌کند و تحویل FCM را تضمین نمی‌کند.
 
-## ۵) نکات عملیاتی
-- Worker برای خواندن Firestore و ارسال FCM از Service Account استفاده می‌کند.
-- این Worker مستقل از Firebase Rules کار می‌کند؛ دسترسی آن از Service Account می‌آید.
-- پس از انتشار، در Logs خروجی شمارنده‌های `users`, `devices`, `sent`, `skippedDevices`, `duplicates`, `errors` را بررسی کنید.
-- اگر `skippedDevices` افزایش داشت، بررسی کنید برنامه جدید روی دستگاه اجرا شده و فیلدهای `timezone` و `language` در سند `users/{uid}/devices/{deviceId}` ذخیره شده باشند.
+## پس از Deploy
+از بخش Logs، شمارنده‌های `users`, `devices`, `enabledDevices`, `sent`, `duplicates`, `skippedDevices`, `timezoneFallbackDevices` و `errors` را بررسی کنید. سپس یک تسک و هر سه نوع روتین روزانه، هفتگی و ماهانه را روی دستگاه واقعی آزمایش کنید.

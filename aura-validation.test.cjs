@@ -1,0 +1,274 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { webcrypto } = require('node:crypto');
+
+const root = path.resolve(__dirname, '..');
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+
+function loadWorker() {
+  const source = read('notification-worker.js')
+    .replace(/export default\s*\{[\s\S]*$/, '');
+  const context = {
+    Intl, Date, Math, Number, Array, Object, String, Set, Map, JSON,
+    TextEncoder, TextDecoder, Uint8Array, URL, Response, Request,
+    crypto: webcrypto, console, fetch: global.fetch, btoa, atob
+  };
+  vm.createContext(context);
+  vm.runInContext(
+    source + '\n;globalThis.__test = {' +
+    'validTimeZone, resolveFallbackTimezone, resolveDeviceTimezone, isDue, jalaliParts,' +
+    'jalaliMonthLength, routineMatches, FcmSendError, sendPush, claimDelivery,' +
+    'DELIVERY_WINDOW_MINUTES, CLAIM_LEASE_MS,' +
+    'setFetch: fn => { globalThis.fetch = fn; }};',
+    context,
+    { filename: 'notification-worker.js' }
+  );
+  return context.__test;
+}
+
+function loadAppCalendar() {
+  const source = read('app.js');
+  const start = source.indexOf('  const jalaliBreaks = [');
+  const end = source.indexOf('  function shiftJalaliMonth(date,delta)', start);
+  assert.ok(start >= 0 && end > start, 'App Jalali calendar functions must exist');
+  const context = { Date, Math, Number, Array, Object, String, RangeError };
+  vm.createContext(context);
+  vm.runInContext(
+    source.slice(start, end) +
+    '\n;globalThis.__test = {jalaliParts, jalaliMonthLength};',
+    context,
+    { filename: 'app-calendar.js' }
+  );
+  return context.__test;
+}
+
+const worker = loadWorker();
+
+test('JavaScript and release configuration are aligned to v47', () => {
+  for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
+    assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
+  }
+  for (const file of ['manifest.webmanifest', 'firebase.json', 'firestore.indexes.json']) {
+    assert.doesNotThrow(() => JSON.parse(read(file)), `${file} is valid JSON`);
+  }
+  const index = read('index.html');
+  const sw = read('sw.js');
+  assert.match(index, /styles\.css\?v=47/);
+  assert.match(index, /app\.js\?v=47/);
+  assert.match(sw, /aura-cache-release-v47/);
+  assert.match(sw, /\.\/styles\.css\?v=47/);
+  assert.match(sw, /\.\/app\.js\?v=47/);
+});
+
+test('all five required themes and monthly modes remain available', () => {
+  const app = read('app.js');
+  const index = read('index.html');
+  const css = read('styles.css');
+  for (const theme of ['loki', 'spider', 'cyber', 'obsidian', 'arctic']) {
+    assert.ok(app.includes(theme), `theme ${theme} is present`);
+  }
+  for (const mode of ['specificDay', 'firstDay', 'lastDay']) {
+    assert.ok(index.includes(`value="${mode}"`), `monthly mode ${mode} is present`);
+  }
+  assert.ok(!index.includes('routineMonthlyPolicy'), 'removed monthly policy control stays absent');
+  assert.match(app, /routineMonthlyMode/);
+  assert.match(app, /Array\.from\(\{length:21\},\(_,i\)=>1390\+i\)/);
+  assert.match(app, /document\.documentElement\.dir/);
+  for (const color of ['#28101d', '#111a2a', '#e63950', '#2f72d9', '#080c16']) {
+    assert.ok(css.includes(color), `Spider palette includes ${color}`);
+  }
+  assert.ok(!css.includes('#fff0f2') && !css.includes('#ffe5e9'), 'Spider palette contains no pink surfaces');
+});
+
+test('timezone validation rejects missing values instead of accepting host default', () => {
+  assert.equal(worker.validTimeZone('Asia/Tehran'), true);
+  assert.equal(worker.validTimeZone('UTC'), true);
+  assert.equal(worker.validTimeZone(undefined), false);
+  assert.equal(worker.validTimeZone(null), false);
+  assert.equal(worker.validTimeZone(''), false);
+  assert.equal(worker.validTimeZone('Not/A_Real_Zone'), false);
+});
+
+test('timezone fallback uses workspace first and only one agreed valid sibling zone', () => {
+  assert.equal(
+    worker.resolveFallbackTimezone('Europe/London', ['Asia/Tehran', 'Europe/London']),
+    'Europe/London'
+  );
+  assert.equal(
+    worker.resolveFallbackTimezone(undefined, [undefined, 'Asia/Tehran', null]),
+    'Asia/Tehran'
+  );
+  assert.equal(
+    worker.resolveFallbackTimezone(undefined, ['Asia/Tehran', 'Europe/London']),
+    null
+  );
+  assert.equal(worker.resolveFallbackTimezone(undefined, [undefined, null, '']), null);
+  assert.equal(worker.resolveDeviceTimezone('Asia/Tokyo', 'Europe/London', ['Europe/London']), 'Asia/Tokyo');
+  assert.equal(worker.resolveDeviceTimezone(undefined, 'Europe/London', ['Asia/Tokyo']), 'Europe/London');
+  assert.equal(worker.resolveDeviceTimezone(undefined, undefined, [undefined, 'Asia/Tehran']), 'Asia/Tehran');
+  assert.equal(worker.resolveDeviceTimezone(undefined, undefined, ['Asia/Tehran', 'Europe/London']), null);
+});
+
+test('delivery lease expires before the nine-minute due window closes', () => {
+  assert.equal(worker.DELIVERY_WINDOW_MINUTES, 9);
+  assert.ok(worker.CLAIM_LEASE_MS < worker.DELIVERY_WINDOW_MINUTES * 60 * 1000);
+  assert.equal(worker.CLAIM_LEASE_MS, 3 * 60 * 1000);
+  assert.equal(worker.isDue('09:00', { hour: '09', minute: '00' }), true);
+  assert.equal(worker.isDue('09:00', { hour: '09', minute: '09' }), true);
+  assert.equal(worker.isDue('09:00', { hour: '09', minute: '10' }), false);
+  assert.equal(worker.isDue('24:00', { hour: '09', minute: '00' }), false);
+});
+
+test('weekly and monthly recurrence modes match their selected dates', () => {
+  const start = Date.UTC(2026, 2, 1);
+  let firstDay = null;
+  let lastDay = null;
+  for (let t = start; t < Date.UTC(2026, 3, 20); t += 86400000) {
+    const date = new Date(t);
+    const local = {
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate()
+    };
+    const p = worker.jalaliParts(local);
+    if (p.year === 1405 && p.month === 1 && p.day === 1) firstDay = local;
+    if (p.year === 1404 && p.month === 12 &&
+        p.day === worker.jalaliMonthLength(p.year, p.month)) lastDay = local;
+  }
+  assert.ok(firstDay, 'test date for first day of Jalali month found');
+  assert.ok(lastDay, 'test date for last day of Jalali month found');
+  const firstLocal = { ...firstDay, weekday: 0, hour: '09', minute: '00' };
+  const lastLocal = { ...lastDay, weekday: 0, hour: '09', minute: '00' };
+  assert.equal(worker.routineMatches({ enabled: true, time: '09:00', repeat: 'monthly', monthlyMode: 'firstDay' }, firstLocal), true);
+  assert.equal(worker.routineMatches({ enabled: true, time: '09:00', repeat: 'monthly', monthlyMode: 'lastDay' }, lastLocal), true);
+  assert.equal(worker.routineMatches({ enabled: true, time: '09:00', repeat: 'weekly', weekdays: [0, 3] }, firstLocal), true);
+  assert.equal(worker.routineMatches({ enabled: true, time: '09:00', repeat: 'weekly', weekdays: [3] }, firstLocal), false);
+  assert.equal(worker.routineMatches({ enabled: true, time: '09:00', repeat: 'daily' }, firstLocal), true);
+  const esfandLength = worker.jalaliMonthLength(1404, 12);
+  const esfandLast = { year: 2026, month: 3, day: 20, weekday: 5, hour: '09', minute: '00' };
+  assert.equal(esfandLength, 29);
+  assert.equal(worker.routineMatches({ enabled: true, time: '09:00', repeat: 'monthly', monthDay: 31 }, esfandLast), true, 'legacy missing-day policy defaults to the last day');
+});
+
+test('Worker Jalali conversion matches the application calendar across 2000–2035', () => {
+  const app = loadAppCalendar();
+  for (let t = Date.UTC(2000, 0, 1); t < Date.UTC(2036, 0, 1); t += 86400000) {
+    const date = new Date(t);
+    const local = {
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate()
+    };
+    assert.deepEqual(
+      { ...worker.jalaliParts(local) },
+      { ...app.jalaliParts(date) },
+      `calendar parity at ${date.toISOString().slice(0, 10)}`
+    );
+  }
+  for (let year = 1300; year <= 1500; year++) {
+    for (let month = 1; month <= 12; month++) {
+      assert.equal(
+        worker.jalaliMonthLength(year, month),
+        app.jalaliMonthLength(year, month),
+        `month length parity at ${year}/${month}`
+      );
+    }
+  }
+});
+
+
+test('stale delivery claims can be reclaimed with Firestore update-time protection', async () => {
+  let patchUrl = '';
+  worker.setFetch(async (url, options = {}) => {
+    if (String(url).includes(':commit')) {
+      return new Response(JSON.stringify({ error: { status: 'ALREADY_EXISTS' } }), {
+        status: 409, headers: { 'content-type': 'application/json' }
+      });
+    }
+    if ((options.method || 'GET') === 'GET') {
+      return new Response(JSON.stringify({
+        name: 'projects/loki-2d9d9/databases/(default)/documents/users/test/notificationDeliveries/marker',
+        updateTime: '2026-12-07T10:00:00.000000Z',
+        fields: {
+          status: { stringValue: 'sending' },
+          createdAt: { stringValue: new Date(Date.now() - 4 * 60 * 1000).toISOString() }
+        }
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (options.method === 'PATCH') {
+      patchUrl = String(url);
+      return new Response('{}', { status: 200 });
+    }
+    throw new Error(`Unexpected mocked request: ${options.method} ${url}`);
+  });
+
+  const claim = await worker.claimDelivery(
+    { FIREBASE_PROJECT_ID: 'loki-2d9d9' }, 'access', 'test',
+    'task:1:2026-12-07:09:00', 'Reminder', 'Body', 'device-1'
+  );
+  assert.equal(claim.claimed, true);
+  assert.ok(claim.claimId);
+  assert.match(patchUrl, /currentDocument\.updateTime=/);
+  assert.match(patchUrl, /updateMask\.fieldPaths=status/);
+
+  worker.setFetch(async (url, options = {}) => {
+    if (String(url).includes(':commit')) {
+      return new Response(JSON.stringify({ error: { status: 'ALREADY_EXISTS' } }), { status: 409 });
+    }
+    return new Response(JSON.stringify({
+      updateTime: '2026-12-07T10:00:00.000000Z',
+      fields: {
+        status: { stringValue: 'sending' },
+        createdAt: { stringValue: new Date(Date.now() - 60 * 1000).toISOString() }
+      }
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  });
+  const freshClaim = await worker.claimDelivery(
+    { FIREBASE_PROJECT_ID: 'loki-2d9d9' }, 'access', 'test',
+    'task:2:2026-12-07:09:00', 'Reminder', 'Body', 'device-1'
+  );
+  assert.equal(freshClaim.claimed, false);
+  worker.setFetch(global.fetch);
+});
+
+test('FCM send maps provider errors and emits a data-only reminder payload', async () => {
+  worker.setFetch(async () => new Response(JSON.stringify({
+    error: {
+      message: 'Requested entity was not found.',
+      details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }]
+    }
+  }), { status: 404, headers: { 'content-type': 'application/json' } }));
+  await assert.rejects(
+    worker.sendPush({ FIREBASE_PROJECT_ID: 'loki-2d9d9' }, 'access', { token: 'invalid-token' }, 'Title', 'Body', 'task:1'),
+    error => error.constructor.name === 'FcmSendError' && error.fcmCode === 'UNREGISTERED'
+  );
+
+  let sentBody;
+  worker.setFetch(async (_url, options) => {
+    sentBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({ name: 'projects/loki-2d9d9/messages/123' }), {
+      status: 200, headers: { 'content-type': 'application/json' }
+    });
+  });
+  const result = await worker.sendPush(
+    { FIREBASE_PROJECT_ID: 'loki-2d9d9' }, 'access', { token: 'valid-token' },
+    'A.U.R.A reminder', 'Task body', 'task:123:2026-12-07:09:00'
+  );
+  assert.equal(result.name, 'projects/loki-2d9d9/messages/123');
+  assert.equal(sentBody.message.data.title, 'A.U.R.A reminder');
+  assert.equal(sentBody.message.data.body, 'Task body');
+  assert.equal(sentBody.message.data.reminderKey, 'task:123:2026-12-07:09:00');
+  assert.equal(sentBody.message.notification, undefined, 'FCM uses a data-only message for the Service Worker display handler');
+  assert.equal(sentBody.message.webpush.headers.TTL, '3600');
+  worker.setFetch(global.fetch);
+});
+
+test('foreground notifications preserve per-reminder tags and click data', () => {
+  const app = read('app.js');
+  assert.match(app, /tag:reminderKey\|\|'loki-fcm-foreground'/);
+  assert.match(app, /data:\{url:requestedUrl,reminderKey\}/);
+  assert.match(app, /renotify:false/);
+});

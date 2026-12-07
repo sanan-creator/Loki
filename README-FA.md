@@ -1,36 +1,40 @@
-# A.U.R.A — بسته انتشار v38
+# A.U.R.A — کاندید انتشار v47
 
-این بسته شامل نسخه وب برنامه، Service Worker و فایل زمان‌بند اعلان Cloudflare است.
+A.U.R.A مخفف **Advanced Unified Routine Assistant** است؛ دستیار هوشمند و یکپارچه برای مدیریت برنامه‌های روزانه.
 
-## اجزای اصلی
+## محتویات
 - `index.html`, `app.js`, `styles.css`: رابط و منطق برنامه
-- `sw.js`: نصب‌پذیری PWA، کش و دریافت Push در پس‌زمینه
+- `sw.js`: نصب‌پذیری PWA، کش و دریافت اعلان Push در پس‌زمینه
 - `notification-worker.js`: زمان‌بند Cloudflare برای یادآوری تسک‌ها و روتین‌ها
 - `wrangler.toml`: تنظیمات Worker و Cron هر دقیقه
-- `firebase.json`, `firestore.rules`, `firestore.indexes.json`: پیکربندی Firebase و قواعد دسترسی
+- `firebase.json`, `firestore.rules`, `firestore.indexes.json`: تنظیمات Firebase و قواعد دسترسی
+- `tests/aura-validation.test.cjs`: آزمون‌های رگرسیون محلی و CI
 
-## تم‌ها
-پنج تم قابل انتخاب وجود دارد: Loki، Spider، Theme 1، Theme 2 و Theme 3. هر تم حالت روشن و تاریک مستقل دارد. تم Pearl حذف شده و انتخاب‌های قدیمی Pearl به Arctic/Theme 3 منتقل می‌شوند.
+## قابلیت‌های کلیدی
+- پنج تم Loki، Spider، Theme 1، Theme 2 و Theme 3 با حالت روشن و تاریک
+- تسک‌ها با تاریخ شمسی، ساعت، گروه و اولویت
+- روتین روزانه، هفتگی با انتخاب چند روز، و ماهانه با روز مشخص یا «اول هر ماه» و «آخر هر ماه»
+- نمایش تاریخ شمسی و معادل میلادی
+- ذخیره‌سازی محلی و همگام‌سازی حسابی Firebase
+- یادآوری ابری با Cloudflare Worker و Firebase Cloud Messaging
 
-## داده‌ها و حساب‌ها
-- داده‌ها در فضای محلی نگهداری و پس از ورود با فضای ابری همان حساب همگام می‌شوند.
-- فضای کاری حساب در `users/{uid}/loki/main` و اطلاعات دستگاه در `users/{uid}/devices/{deviceId}` قرار می‌گیرد.
-- قواعد Firestore دسترسی هر حساب را به UID خودش محدود می‌کنند.
-- قابلیت پشتیبان‌گیری، واردکردن یا خروجی‌گرفتن فایل در رابط برنامه وجود ندارد.
+## ساختار داده
+- فضای کاری: `users/{uid}/loki/main`
+- دستگاه‌ها و توکن‌های Push: `users/{uid}/devices/{deviceId}`
+- claimهای جلوگیری از ارسال هم‌زمان تکراری: `users/{uid}/notificationDeliveries/{deliveryId}`
 
-## انتشار سایت
-محتویات پوشه `AURA-main` را در ریشه پروژه Cloudflare Pages قرار بده و با HTTPS منتشر کن. دامنه نهایی باید در Firebase Authentication → Authorized domains ثبت شده باشد. در صورت نیاز به انتشار Rules از Firebase CLI استفاده کن:
-`firebase deploy --only firestore:rules`
+## آزمون محلی
+با Node.js 22 یا جدیدتر:
 
-## انتشار زمان‌بند اعلان
-زمان‌بند Cloudflare Worker جدا از Pages اجرا می‌شود. راهنمای کامل در `WORKER-DEPLOY-FA.md` است. متغیر `FIREBASE_PROJECT_ID` و Secret با نام `FIREBASE_SERVICE_ACCOUNT_JSON` باید در تنظیمات Worker تعریف شوند. Secret حساب سرویس را در GitHub، فایل‌های سایت یا چت قرار نده.
+```bash
+node --check app.js
+node --check sw.js
+node --check notification-worker.js
+node --test tests/aura-validation.test.cjs
+```
 
-## آزمون‌های استاتیک انجام‌شده برای v38
-- بررسی نحوی `app.js`، `sw.js` و `notification-worker.js` با Node.js
-- اعتبارسنجی JSON فایل‌های Manifest، Firebase و Firestore indexes
-- بررسی سلامت ZIP و وجود فایل‌های اصلی
-- بررسی وجود پنج تم و استایل Theme 3
-- بررسی نبود handlerهای Import/Export پشتیبان در `app.js`
+## محدودیت آزمون
+آزمون‌های محلی، منطق و سازگاری کد را بررسی می‌کنند؛ اما جایگزین آزمون عملی Firebase، Cloudflare Cron، ارسال FCM و دریافت اعلان روی دستگاه واقعی نیستند. این بسته به‌تنهایی روی GitHub، Cloudflare Pages، Worker یا Firebase منتشر نمی‌شود.
 
-## مواردی که فقط پس از انتشار قابل تأییدند
-ورود واقعی Firebase، جداسازی حساب‌ها در دو نشست مستقل، همگام‌سازی چنددستگاهی، دریافت Push روی دستگاه واقعی و اجرای Cron به Secretها و حساب‌های واقعی Firebase/Cloudflare وابسته‌اند؛ این آزمون‌های آنلاین از داخل این محیط اجرا نشده‌اند.
+## امنیت
+Firebase Web config برای برنامه وب عمومی است؛ کلید خصوصی Service Account و فایل JSON حساب سرویس محرمانه‌اند و فقط باید به‌عنوان Secret در Cloudflare Worker نگهداری شوند. هرگز آن‌ها را در مخزن عمومی یا فایل سایت قرار ندهید.
