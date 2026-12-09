@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname);
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 function loadWorker() {
@@ -20,7 +20,7 @@ function loadWorker() {
   vm.runInContext(
     source + '\n;globalThis.__test = {' +
     'validTimeZone, resolveFallbackTimezone, resolveDeviceTimezone, isDue, jalaliParts,' +
-    'jalaliMonthLength, routineMatches, FcmSendError, sendPush, claimDelivery,' +
+    'jalaliMonthLength, routineMatches, taskReminderOccurrence, FcmSendError, sendPush, claimDelivery,' +
     'DELIVERY_WINDOW_MINUTES, CLAIM_LEASE_MS,' +
     'setFetch: fn => { globalThis.fetch = fn; }};',
     context,
@@ -58,7 +58,7 @@ test('JavaScript and release configuration are aligned to v47', () => {
   const sw = read('sw.js');
   assert.match(index, /styles\.css\?v=47/);
   assert.match(index, /app\.js\?v=47/);
-  assert.match(sw, /aura-cache-release-v47/);
+  assert.match(sw, /aura-cache-release-v48/);
   assert.match(sw, /\.\/styles\.css\?v=47/);
   assert.match(sw, /\.\/app\.js\?v=47/);
 });
@@ -271,4 +271,36 @@ test('foreground notifications preserve per-reminder tags and click data', () =>
   assert.match(app, /tag:reminderKey\|\|'loki-fcm-foreground'/);
   assert.match(app, /data:\{url:requestedUrl,reminderKey\}/);
   assert.match(app, /renotify:false/);
+});
+
+
+test('per-task repeating reminder schedules daily, hourly, and selected minute intervals', () => {
+  const task = { id:'t-1', date:'2026-12-10', time:'09:00', createdAt:Date.UTC(2026,11,7,8), done:false, reminder:{enabled:true,cadence:'minutes',intervalMinutes:5} };
+  const at = (date,hour,minute) => ({date,year:+date.slice(0,4),month:+date.slice(5,7),day:+date.slice(8,10),hour:String(hour).padStart(2,'0'),minute:String(minute).padStart(2,'0')});
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,0),'2026-12-07'));
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,5),'2026-12-07'));
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',9,3),'2026-12-07'),null);
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-08',9,0),'2026-12-07'),null);
+  task.reminder={enabled:true,cadence:'minutes',intervalMinutes:15};
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,15),'2026-12-07'));
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',9,10),'2026-12-07'),null);
+  task.reminder={enabled:true,cadence:'hourly'};
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',10,0),'2026-12-07'));
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',10,5),'2026-12-07'),null);
+  task.reminder={enabled:true,cadence:'daily'};
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-07',9,0),'2026-12-07'));
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-08',9,0),'2026-12-07'));
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-06',9,0),'2026-12-07'),null);
+  assert.equal(worker.taskReminderOccurrence({...task,done:true},at('2026-12-08',9,0),'2026-12-07'),null);
+  assert.equal(worker.taskReminderOccurrence({...task,reminder:{enabled:false,cadence:'daily'}},at('2026-12-08',9,0),'2026-12-07'),null);
+});
+
+test('Jarvis suggestions require explicit send and obsolete actions are absent', () => {
+  const app=read('app.js'), index=read('index.html');
+  assert.match(app,/Prompt ready/);
+  assert.doesNotMatch(app,/\$\('#chatForm'\)\.requestSubmit\(\)/);
+  assert.doesNotMatch(app,/text\('ساخت روتین','Create routine'\)/);
+  assert.doesNotMatch(index,/id="quickAdd"/);
+  assert.match(index,/id="taskReminderEnabled"/);
+  assert.match(index,/value="45">هر ۴۵ دقیقه/);
 });
