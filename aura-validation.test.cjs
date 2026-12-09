@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname);
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
 function loadWorker() {
@@ -20,8 +20,8 @@ function loadWorker() {
   vm.runInContext(
     source + '\n;globalThis.__test = {' +
     'validTimeZone, resolveFallbackTimezone, resolveDeviceTimezone, isDue, jalaliParts,' +
-    'jalaliMonthLength, routineMatches, FcmSendError, sendPush, claimDelivery,' +
-    'DELIVERY_WINDOW_MINUTES, CLAIM_LEASE_MS,' +
+    'jalaliMonthLength, routineMatches, taskReminderOccurrence, FcmSendError, sendPush, claimDelivery,' +
+    'DELIVERY_WINDOW_MINUTES, CLAIM_LEASE_MS, taskReminderOccurrenceWithCatchUp, CATCH_UP_WINDOW_MINUTES,' +
     'setFetch: fn => { globalThis.fetch = fn; }};',
     context,
     { filename: 'notification-worker.js' }
@@ -47,7 +47,7 @@ function loadAppCalendar() {
 
 const worker = loadWorker();
 
-test('JavaScript and release configuration are aligned to v47', () => {
+test('JavaScript and release configuration are aligned to v50', () => {
   for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
     assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
   }
@@ -56,11 +56,11 @@ test('JavaScript and release configuration are aligned to v47', () => {
   }
   const index = read('index.html');
   const sw = read('sw.js');
-  assert.match(index, /styles\.css\?v=47/);
-  assert.match(index, /app\.js\?v=47/);
-  assert.match(sw, /aura-cache-release-v47/);
-  assert.match(sw, /\.\/styles\.css\?v=47/);
-  assert.match(sw, /\.\/app\.js\?v=47/);
+  assert.match(index, /styles\.css\?v=50/);
+  assert.match(index, /app\.js\?v=50/);
+  assert.match(sw, /aura-cache-release-v50/);
+  assert.match(sw, /\.\/styles\.css\?v=50/);
+  assert.match(sw, /\.\/app\.js\?v=50/);
 });
 
 test('all five required themes and monthly modes remain available', () => {
@@ -262,7 +262,7 @@ test('FCM send maps provider errors and emits a data-only reminder payload', asy
   assert.equal(sentBody.message.data.body, 'Task body');
   assert.equal(sentBody.message.data.reminderKey, 'task:123:2026-12-07:09:00');
   assert.equal(sentBody.message.notification, undefined, 'FCM uses a data-only message for the Service Worker display handler');
-  assert.equal(sentBody.message.webpush.headers.TTL, '3600');
+  assert.equal(sentBody.message.webpush.headers.TTL, '600');
   worker.setFetch(global.fetch);
 });
 
@@ -271,4 +271,113 @@ test('foreground notifications preserve per-reminder tags and click data', () =>
   assert.match(app, /tag:reminderKey\|\|'loki-fcm-foreground'/);
   assert.match(app, /data:\{url:requestedUrl,reminderKey\}/);
   assert.match(app, /renotify:false/);
+});
+
+
+test('per-task repeating reminder schedules daily, hourly, and selected minute intervals', () => {
+  const task = { id:'t-1', date:'2026-12-10', time:'09:00', createdAt:Date.UTC(2026,11,7,8), done:false, reminder:{enabled:true,cadence:'minutes',intervalMinutes:5} };
+  const at = (date,hour,minute) => ({date,year:+date.slice(0,4),month:+date.slice(5,7),day:+date.slice(8,10),hour:String(hour).padStart(2,'0'),minute:String(minute).padStart(2,'0')});
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,0),'2026-12-07'));
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,5),'2026-12-07'));
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',9,3),'2026-12-07'),null);
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-08',9,0),'2026-12-07'),null);
+  for (const interval of [10,15,30,45]) {
+    task.reminder={enabled:true,cadence:'minutes',intervalMinutes:interval};
+    assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,interval),'2026-12-07'), 'interval '+interval+' should fire on its boundary');
+    assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',9,1),'2026-12-07'),null);
+  }
+  task.reminder={enabled:true,cadence:'minutes',intervalMinutes:15};
+  task.reminder={enabled:true,cadence:'hourly'};
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',10,0),'2026-12-07'));
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',10,5),'2026-12-07'),null);
+  task.reminder={enabled:true,cadence:'daily'};
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-07',9,0),'2026-12-07'));
+  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-08',9,0),'2026-12-07'));
+  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-06',9,0),'2026-12-07'),null);
+  assert.equal(worker.taskReminderOccurrence({...task,done:true},at('2026-12-08',9,0),'2026-12-07'),null);
+  assert.equal(worker.taskReminderOccurrence({...task,reminder:{enabled:false,cadence:'daily'}},at('2026-12-08',9,0),'2026-12-07'),null);
+});
+
+test('Jarvis has no prepared suggestions and requires explicit confirmation before task creation', () => {
+  const app=read('app.js'), index=read('index.html');
+  assert.doesNotMatch(app,/data-prompt|class="suggestions"/);
+  assert.match(app,/jarvisPendingAction/);
+  assert.match(app,/تأیید/);
+  assert.match(app,/لغو/);
+  assert.doesNotMatch(app,/tasks\.unshift\(\{[\s\S]{0,80}parsed\.title/);
+  assert.doesNotMatch(app,/text\('ساخت روتین','Create routine'\)/);
+  assert.doesNotMatch(index,/id="quickAdd"/);
+  assert.match(index,/id="taskReminderEnabled"/);
+  assert.match(index,/value="45" data-i18n="every45">هر ۴۵ دقیقه/);
+});
+
+test('offline foreground reminder scheduler is completely absent', () => {
+  const source=read('app.js');
+  assert.doesNotMatch(source,/offlineTaskReminderOccurrence|rememberOfflineReminder|showOfflineTaskReminder|OFFLINE_REMINDER_SEEN_KEY/);
+  assert.doesNotMatch(source,/setInterval\([\s\S]{0,300}navigator\.onLine/);
+});
+
+test('worker catches up only the newest missed task reminder within the bounded window', () => {
+  const task={id:'catch-up',date:'2026-12-10',time:'09:00',createdAt:Date.parse('2026-12-08T00:00:00Z'),done:false,reminder:{enabled:true,cadence:'minutes',intervalMinutes:5}};
+  const now=new Date('2026-12-09T05:37:00Z'); // 09:07 in Asia/Tehran
+  const createdLocalDate='2026-12-08';
+  const occurrence=worker.taskReminderOccurrenceWithCatchUp(task,now,'Asia/Tehran',createdLocalDate);
+  assert.ok(occurrence);
+  assert.equal(occurrence.ageMinutes,2);
+  assert.match(occurrence.eventKey,/:minutes:5:1$/);
+  assert.equal(worker.CATCH_UP_WINDOW_MINUTES,9);
+  const stale=worker.taskReminderOccurrenceWithCatchUp(task,new Date('2026-12-10T05:50:00Z'),'Asia/Tehran',createdLocalDate);
+  assert.equal(stale,null);
+});
+
+
+test('tasks without repeating reminders retain their original one-time due alert', () => {
+  const task = {id:'legacy-task',date:'2026-12-10',time:'09:00',done:false};
+  const local = {date:'2026-12-10',year:2026,month:12,day:10,hour:'09',minute:'02'};
+  const occurrence = worker.taskReminderOccurrence(task,local,'2026-12-09');
+  assert.equal(occurrence.eventKey,'task:legacy-task:2026-12-10:09:00:rev:0:due');
+  assert.equal(worker.taskReminderOccurrence(task,{...local,minute:'10'},'2026-12-09'),null);
+});
+
+
+test('editing a task changes its reminder occurrence identity', () => {
+  const base = {id:'revision-task',date:'2026-12-10',time:'09:00',done:false,reminder:{enabled:true,cadence:'minutes',intervalMinutes:10}};
+  const local = {date:'2026-12-09',year:2026,month:12,day:9,hour:'09',minute:'00'};
+  const first = worker.taskReminderOccurrence({...base,modifiedAt:100},local,'2026-12-08');
+  const edited = worker.taskReminderOccurrence({...base,modifiedAt:200},local,'2026-12-08');
+  assert.notEqual(first.eventKey,edited.eventKey);
+});
+
+test('task no-date toggle clears the date and turning it off restores today', () => {
+  const app=read('app.js'), index=read('index.html');
+  assert.match(index,/id="noDateToggle"/);
+  assert.match(app,/\$\('#noDateToggle'\)\.checked = !initialTaskDate/);
+  assert.match(app,/if \(noDate\) \{/);
+  assert.match(app,/\$\('#itemDate'\)\.value = ''/);
+  assert.match(app,/const today = dateKey\(new Date\(\)\)/);
+  assert.match(app,/setJalaliDatePicker\(today\)/);
+  assert.doesNotMatch(app,/clearJalaliDate|jalali-date-clear-row/);
+});
+
+test('English UI localizes every static task and routine form control', () => {
+  const app = read('app.js');
+  const index = read('index.html');
+  const enStart = app.indexOf('    en: {');
+  const enEnd = app.indexOf('\n    }\n  };', enStart);
+  const enLabels = app.slice(enStart, enEnd);
+  const requiredKeys = ["taskTitlePlaceholder","taskNotesPlaceholder","categoryPersonal","categoryStudy","categoryWork","categoryHealth","priorityLow","priorityNormal","priorityUrgent","taskReminderEnable","reminderType","reminderMinutes","reminderHourly","reminderDaily","reminderInterval","every5","every10","every15","every30","every45","reminderHint","routineTimeLabel","repeatDaily","repeatWeekly","repeatMonthly","weekdaysLabel","weekdaySat","weekdaySun","weekdayMon","weekdayTue","weekdayWed","weekdayThu","weekdayFri","monthlySchedule","specificDay","firstDay","lastDay","monthDayLabel","taskDetailsTitle","description","close","editTask"];
+  for (const key of requiredKeys) {
+    assert.match(enLabels, new RegExp(key + ":'[^']+'"), 'English label exists: ' + key);
+    assert.ok(index.includes('data-i18n="' + key + '"') ||
+      index.includes('data-i18n-placeholder="' + key + '"'), 'HTML is wired to ' + key);
+  }
+  assert.match(app, /data-i18n-placeholder/);
+  assert.match(app, /data-i18n-aria-label/);
+});
+
+test('release workflow validates matching v50 app and stylesheet assets', () => {
+  const workflow = read('.github/workflows/aura-notification-validation.yml');
+  assert.ok(workflow.includes('app.js?v=50'));
+  assert.ok(workflow.includes('styles.css?v=50'));
+  assert.doesNotMatch(workflow, /v=49/);
 });

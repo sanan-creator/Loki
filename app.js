@@ -37,11 +37,56 @@
       category:'دسته‌بندی',
       priority:'اولویت',
       date:'تاریخ (شمسی)',
+      noDate:'بدون تاریخ',
       time:'ساعت',
       repeat:'تکرار',
       confirmCompletion:'برای این روتین تأیید انجام‌شدن هم داشته باش',
       cancel:'انصراف',
-      save:'ذخیره'
+      save:'ذخیره',
+       taskTitlePlaceholder:'مثلاً مطالعه فصل اول',
+       taskNotesPlaceholder:'جزئیات بیشتر...',
+       categoryPersonal:'شخصی',
+       categoryStudy:'درس',
+       categoryWork:'کار',
+       categoryHealth:'سلامت',
+       priorityLow:'کم',
+       priorityNormal:'معمولی',
+       priorityUrgent:'ضروری',
+       taskReminderEnable:'فعال‌سازی یادآوری تکرارشونده برای این تسک',
+       reminderType:'نوع یادآوری',
+       reminderMinutes:'دقیقه‌ای',
+       reminderHourly:'ساعتی',
+       reminderDaily:'روزانه',
+       reminderInterval:'فاصله تکرار',
+       every5:'هر ۵ دقیقه',
+       every10:'هر ۱۰ دقیقه',
+       every15:'هر ۱۵ دقیقه',
+       every30:'هر ۳۰ دقیقه',
+       every45:'هر ۴۵ دقیقه',
+       reminderHint:'روزانه از روز ثبت تسک؛ دقیقه‌ای و ساعتی از ۲۴ ساعت قبل از موعد. با تکمیل تسک متوقف می‌شود.',
+       routineTimeLabel:'ساعت بررسی / یادآوری',
+       repeatDaily:'هر روز',
+       repeatWeekly:'هفتگی (انتخاب یک یا چند روز)',
+       repeatMonthly:'ماهانه',
+       weekdaysLabel:'روزهای هفته',
+       weekdaySat:'ش',
+       weekdaySun:'ی',
+       weekdayMon:'د',
+       weekdayTue:'س',
+       weekdayWed:'چ',
+       weekdayThu:'پ',
+       weekdayFri:'ج',
+       monthlySchedule:'زمان‌بندی ماهانه',
+       specificDay:'روز مشخص',
+       firstDay:'اول هر ماه',
+       lastDay:'آخر هر ماه',
+       monthDayLabel:'روز ماه شمسی (۱ تا ۳۱)',
+       taskDetailsTitle:'جزئیات کار',
+       description:'توضیحات',
+       close:'بستن',
+       editTask:'ویرایش کار',
+       menu:'منو',
+       backToApp:'بازگشت به برنامه'
     },
     en: {
       personalAssistant:'Your personal assistant',
@@ -63,11 +108,56 @@
       category:'Category',
       priority:'Priority',
       date:'Date',
+      noDate:'No date',
       time:'Time',
       repeat:'Repeat',
       confirmCompletion:'Allow completion confirmation for this routine',
       cancel:'Cancel',
-      save:'Save'
+      save:'Save',
+       taskTitlePlaceholder:'e.g. Read chapter one',
+       taskNotesPlaceholder:'Add more details...',
+       categoryPersonal:'Personal',
+       categoryStudy:'Study',
+       categoryWork:'Work',
+       categoryHealth:'Health',
+       priorityLow:'Low',
+       priorityNormal:'Normal',
+       priorityUrgent:'Urgent',
+       taskReminderEnable:'Enable repeating reminders for this task',
+       reminderType:'Reminder type',
+       reminderMinutes:'Every few minutes',
+       reminderHourly:'Hourly',
+       reminderDaily:'Daily',
+       reminderInterval:'Repeat interval',
+       every5:'Every 5 minutes',
+       every10:'Every 10 minutes',
+       every15:'Every 15 minutes',
+       every30:'Every 30 minutes',
+       every45:'Every 45 minutes',
+       reminderHint:'Daily reminders start on the task creation date; minute and hourly reminders start 24 hours before the due time. Reminders stop when the task is completed.',
+       routineTimeLabel:'Check / reminder time',
+       repeatDaily:'Every day',
+       repeatWeekly:'Weekly (choose one or more days)',
+       repeatMonthly:'Monthly',
+       weekdaysLabel:'Days of the week',
+       weekdaySat:'Sat',
+       weekdaySun:'Sun',
+       weekdayMon:'Mon',
+       weekdayTue:'Tue',
+       weekdayWed:'Wed',
+       weekdayThu:'Thu',
+       weekdayFri:'Fri',
+       monthlySchedule:'Monthly schedule',
+       specificDay:'Specific day',
+       firstDay:'First day of each month',
+       lastDay:'Last day of each month',
+       monthDayLabel:'Persian day of month (1–31)',
+       taskDetailsTitle:'Task details',
+       description:'Description',
+       close:'Close',
+       editTask:'Edit task',
+       menu:'Menu',
+       backToApp:'Back to app'
     }
   };
 
@@ -805,12 +895,21 @@
     document.documentElement.dir =
       settings.language==='fa'?'rtl':'ltr';
 
-    $$('[data-i18n]').forEach(el=>{
-      const k = el.dataset.i18n;
-
-      if (labels[settings.language][k]) {
-        el.textContent = labels[settings.language][k];
-      }
+    $('[data-i18n]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18n];
+      if (value !== undefined) el.textContent = value;
+    });
+    $('[data-i18n-placeholder]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18nPlaceholder];
+      if (value !== undefined) el.setAttribute('placeholder', value);
+    });
+    $('[data-i18n-title]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18nTitle];
+      if (value !== undefined) el.setAttribute('title', value);
+    });
+    $('[data-i18n-aria-label]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18nAriaLabel];
+      if (value !== undefined) el.setAttribute('aria-label', value);
     });
 
     $('#headerDate').textContent = jalaliLabel(new Date());
@@ -829,8 +928,6 @@
       settings:text('تنظیمات','Settings')
     })[page];
 
-    $('#quickAdd span').textContent =
-      text('کار جدید','New task');
   }
 
   function setPage(p) {
@@ -1438,50 +1535,22 @@
         <div class="assistant-intro">
           <div class="assistant-orb"><img src="jarvis-logo.jpg?v=22" alt="Jarvis J emblem"></div>
           <div class="eyebrow">JARVIS / PERSONAL ASSISTANT</div>
-
           <h2>Jarvis</h2>
-
-          <p>
-            ${text(
-              'فعلاً می‌تونی با زبان طبیعی کار ثبت کنی و کارهایت را مرور کنی. اتصال هوش مصنوعی آنلاین در مرحله بعدی فعال می‌شود.',
-              'For now, create tasks in natural language and review your plans. Online AI integration comes in a later stage.'
-            )}
-          </p>
+          <p>${text(
+            'درخواستت را به زبان طبیعی بنویس. پیش از هر تغییر در کارها یا روتین‌ها، تأییدت را می‌گیرم.',
+            'Write naturally. I will ask for confirmation before changing tasks or routines.'
+          )}</p>
         </div>
-
         <div class="chat-log" id="chatLog">
-          <div class="bubble bot">
-            ${text(
-              'سلام! مثلاً بنویس: «فردا ساعت ۵ ریاضی بخون» تا یک کار برات ثبت کنم.',
-              'Hi! Try: “Study math tomorrow at 5” and I’ll create a task.'
-            )}
-          </div>
+          <div class="bubble bot">${text(
+            'سلام. می‌توانم کارهای باز را مرور کنم و برای ثبت کار یا شروع ساخت روتین، ابتدا جزئیات را با تو هماهنگ کنم. برای انجام هر تغییر، تأیید لازم است.',
+            'Hello. I can review open tasks and prepare task or routine changes. I will always ask before applying a change.'
+          )}</div>
         </div>
-
         <form class="chat-form" id="chatForm">
-          <input
-            id="chatInput"
-            placeholder="${text('به Jarvis بگو چه کاری داری...','Tell Jarvis what you need to do...')}"
-          >
-
-          <button class="primary-btn">
-            ${text('ارسال','Send')}
-          </button>
+          <input id="chatInput" autocomplete="off" placeholder="${text('پیامت را اینجا بنویس...','Write your message...')}">
+          <button class="primary-btn">${text('ارسال','Send')}</button>
         </form>
-
-        <div class="suggestions">
-          <button data-prompt="${text('فردا ساعت ۵ ریاضی بخون','Study math tomorrow at 5')}">
-            ${text('ثبت کار برای فردا','Add task for tomorrow')}
-          </button>
-
-          <button data-prompt="${text('کارهای باز من رو نشون بده','Show my open tasks')}">
-            ${text('نمایش کارهای باز','Show open tasks')}
-          </button>
-
-          <button data-prompt="${text('یک روتین جدید بساز','Create a new routine')}">
-            ${text('ساخت روتین','Create routine')}
-          </button>
-        </div>
       </div>
     `;
   }
@@ -2307,9 +2376,6 @@ function accountSettingsCard() {
       <select id="jalaliYear" aria-label="${text('سال شمسی','Persian year')}"></select>
       <select id="jalaliMonth" aria-label="${text('ماه شمسی','Persian month')}"></select>
       <select id="jalaliDay" aria-label="${text('روز','Day')}"></select>
-      <button type="button" id="clearJalaliDate" class="mini-btn">
-        ${text('بدون تاریخ','No date')}
-      </button>
     `;
 
     original.insertAdjacentElement('afterend',wrap);
@@ -2373,13 +2439,6 @@ function accountSettingsCard() {
     });
 
     day.addEventListener('change',syncHidden);
-
-    $('#clearJalaliDate').addEventListener('click',()=>{
-      year.value = '';
-      month.value = '';
-      refreshDays();
-      original.value = '';
-    });
 
     function syncHidden() {
       if (year.value&&month.value&&day.value) {
@@ -2537,6 +2596,15 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#taskDetailDialog').showModal();
   }
 
+  function syncTaskReminderFields() {
+    const enabled = $('#taskReminderEnabled')?.checked === true;
+    const options = $('#taskReminderOptions');
+    if (options) options.classList.toggle('hidden', !enabled);
+    const frequency = $('#taskReminderFrequency')?.value || 'minutes';
+    const intervalField = $('#taskReminderIntervalField');
+    if (intervalField) intervalField.classList.toggle('hidden', !enabled || frequency !== 'minutes');
+  }
+
   function syncMonthlyModeFields() {
     const modeField = $('#routineMonthlyMode');
     if (!modeField) return;
@@ -2573,12 +2641,19 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#itemCategory').value = item?.category||'personal';
     $('#itemPriority').value = priorityKey(item?.priority||'normal');
 
-    $('#itemDate').value =
-      item?.date||(prefill||dateKey(new Date()));
-
-    setJalaliDatePicker($('#itemDate').value);
+    const initialTaskDate = item ? (item.date || '') : (prefill || dateKey(new Date()));
+    $('#itemDate').value = initialTaskDate;
+    $('#noDateToggle').checked = !initialTaskDate;
+    setJalaliDatePicker(initialTaskDate);
+    $('#jalaliDatePicker').classList.toggle('hidden', !initialTaskDate);
 
     $('#itemTime').value = item?.time||'';
+
+    const savedReminder = item?.reminder && typeof item.reminder === 'object' ? item.reminder : {};
+    $('#taskReminderEnabled').checked = savedReminder.enabled === true;
+    $('#taskReminderFrequency').value = ['minutes','hourly','daily'].includes(savedReminder.cadence) ? savedReminder.cadence : 'minutes';
+    $('#taskReminderInterval').value = [5,10,15,30,45].includes(Number(savedReminder.intervalMinutes)) ? String(Number(savedReminder.intervalMinutes)) : '10';
+    syncTaskReminderFields();
 
     $('#taskFields').classList.toggle('hidden',isRoutine);
     $('#priorityField').classList.toggle('hidden',isRoutine);
@@ -2631,6 +2706,17 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     if (kind==='task') {
       $('#jalaliDatePicker')?._sync?.();
 
+      const reminderEnabled = $('#taskReminderEnabled').checked;
+      const reminder = {
+        enabled: reminderEnabled,
+        cadence: $('#taskReminderFrequency').value,
+        intervalMinutes: Number($('#taskReminderInterval').value)
+      };
+      if (reminderEnabled && (!$('#itemDate').value || !$('#itemTime').value)) {
+        showToast(text('برای یادآوری تکرارشونده، تاریخ و ساعت تسک را مشخص کن.','Set both a date and time to enable repeating reminders.'));
+        return;
+      }
+
       const obj = {
         id:id||uid(),
         title,
@@ -2639,6 +2725,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         priority:$('#itemPriority').value,
         date:$('#itemDate').value,
         time:$('#itemTime').value,
+        reminder,
         done:id
           ?(tasks.find(t=>String(t.id)===String(id))?.done||false)
           :false,
@@ -2786,21 +2873,21 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
 
     let date = new Date();
 
-    if (/فردا|tomorrow/.test(lower)) {
-      date.setDate(date.getDate()+1);
-    } else if (/پس.?فردا/.test(lower)) {
+    if (/پس.?فردا|day after tomorrow/.test(lower)) {
       date.setDate(date.getDate()+2);
+    } else if (/فردا|tomorrow/.test(lower)) {
+      date.setDate(date.getDate()+1);
     }
 
     let time = '';
 
     const tm = lower.match(
-      /(?:ساعت\s*)?(\d{1,2})(?::(\d{2}))?\s*(?:صبح|عصر|شب|am|pm)?/
+      /(?:ساعت\s*|at\s*)?(\d{1,2})(?::(\d{2}))?\s*(?:صبح|عصر|شب|am|pm)?/
     );
 
     if (
       tm&&
-      /ساعت|am|pm|صبح|عصر|شب/.test(lower)
+      /ساعت|\bat\s*\d|am|pm|صبح|عصر|شب/.test(lower)
     ) {
       let h = Number(tm[1]);
 
@@ -2815,16 +2902,16 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     }
 
     let title = input.replace(
-      /فردا|tomorrow|پس.?فردا|ساعت\s*[0-9۰-۹٠-٩]{1,2}(?::[0-9۰-۹٠-٩]{2})?\s*(صبح|عصر|شب)?/gi,
+      /پس.?فردا|فردا|day after tomorrow|tomorrow|ساعت\s*[0-9۰-۹٠-٩]{1,2}(?::[0-9۰-۹٠-٩]{2})?\s*(صبح|عصر|شب)?|\bat\s*[0-9۰-۹٠-٩]{1,2}(?::[0-9۰-۹٠-٩]{2})?\s*(am|pm)?/gi,
       ''
     ).trim();
 
     title = title.replace(
-      /^(لطفا|لطفاً|یک کار|یه کار|ثبت کن|یادآوری کن)\s*/,
+      /^(لطفا|لطفاً|یک کار|یه کار|ثبت کن|ثبت کار|برای|کار|یادآوری کن)\s*/,
       ''
     ).trim();
 
-    if (!title) title = input;
+    title = title.replace(/^(برای|که|را)\s*/,'').trim();
 
     return {
       type:'task',
@@ -2834,79 +2921,75 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     };
   }
 
+  let jarvisPendingAction = null;
+
   function assistantSend(input) {
     const log = $('#chatLog');
-
     const add = (who,msg) => {
-      log.insertAdjacentHTML(
-        'beforeend',
-        `<div class="bubble ${who}">${escapeHtml(msg)}</div>`
-      );
-
+      log.insertAdjacentHTML('beforeend', `<div class="bubble ${who}">${escapeHtml(msg)}</div>`);
       log.scrollTop = log.scrollHeight;
     };
-
+    const normalized = input.trim().toLowerCase();
     add('user',input);
 
+    if (jarvisPendingAction && /^(تأیید|تایید|بله|آره|اره|انجام بده|ثبت کن|yes|y|confirm|do it)$/i.test(normalized)) {
+      const action = jarvisPendingAction;
+      jarvisPendingAction = null;
+      if (action.type === 'task') {
+        tasks.unshift({
+          id:uid(), title:action.title, notes:'',
+          category:/درس|ریاضی|مطالعه|study|math/.test(action.source.toLowerCase())?'study':'personal',
+          priority:'normal', date:action.date, time:action.time,
+          done:false, createdAt:Date.now(), modifiedAt:Date.now()
+        });
+        persist();
+        const taskCount = $('#taskCount');
+        if (taskCount) taskCount.textContent = tasks.filter(t=>!t.done).length;
+        add('bot',text(
+          `تسک «${action.title}» ثبت شد · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`,
+          `Task “${action.title}” was created · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`
+        ));
+      } else if (action.type === 'routine') {
+        add('bot',text('فرم ساخت روتین باز شد؛ جزئیات را تکمیل و دکمه ذخیره را بزن.','The routine form is ready. Complete its details and press Save.'));
+        setPage('routines');
+        openModal('routine');
+      }
+      return;
+    }
+
+    if (jarvisPendingAction && /^(لغو|نه|خیر|بی‌خیال|انصراف|cancel|no|n)$/i.test(normalized)) {
+      jarvisPendingAction = null;
+      add('bot',text('درخواست لغو شد؛ تغییری اعمال نکردم.','Cancelled. No changes were made.'));
+      return;
+    }
+
     const parsed = parseNatural(input);
-
-    if (parsed.type==='list') {
+    if (parsed.type === 'list') {
       const open = tasks.filter(t=>!t.done);
-
-      add(
-        'bot',
-        open.length
-          ?open.map((t,i)=>`${i+1}. ${t.title}`).join(' · ')
-          :text('کار بازی نداری.','You have no open tasks.')
-      );
-
+      add('bot',open.length?open.map((t,i)=>`${i+1}. ${t.title}`).join(' · '):text('کار بازی نداری.','You have no open tasks.'));
       return;
     }
 
-    if (parsed.type==='routine') {
-      setPage('routines');
-      openModal('routine');
+    if (parsed.type === 'routine') {
+      jarvisPendingAction = {type:'routine'};
+      add('bot',text('درخواست ساخت روتین است. اگر تأیید می‌کنی «تأیید» را بنویس؛ برای لغو «لغو» را بفرست.','You asked to create a routine. Type “confirm” to open the routine form, or “cancel”.'));
       return;
     }
 
-    if (!parsed.title) {
-      add(
-        'bot',
-        text(
-          'متوجه عنوان کار نشدم؛ دوباره واضح‌تر بنویس.',
-          'I could not identify the task title. Please rephrase.'
-        )
-      );
-
+    if (parsed.type === 'task' && parsed.title) {
+      jarvisPendingAction = {...parsed, type:'task', source:input};
+      add('bot',text(
+        `می‌خواهی این تسک ثبت شود؟ «${parsed.title}» · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}. برای ثبت «تأیید» و برای لغو «لغو» را بنویس.`,
+        `Create this task? “${parsed.title}” · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}. Type “confirm” or “cancel”.`
+      ));
       return;
     }
 
-    tasks.unshift({
-      id:uid(),
-      title:parsed.title,
-      notes:'',
-      category:/درس|ریاضی|مطالعه|study|math/.test(input.toLowerCase())
-        ?'study'
-        :'personal',
-      priority:'normal',
-      date:parsed.date,
-      time:parsed.time,
-      done:false,
-      createdAt:Date.now()
-    });
-
-    persist();
-
-    add(
-      'bot',
-      text(
-        `ثبت شد: ${parsed.title} · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}`,
-        `Added: ${parsed.title} · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}`
-      )
-    );
-
-    $('#taskCount').textContent =
-      tasks.filter(t=>!t.done).length;
+    jarvisPendingAction = null;
+    add('bot',text(
+      'پیامت را دریافت کردم. در این نسخه، اتصال مدل هوش مصنوعی مکالمه‌ای هنوز پیکربندی نشده؛ بنابراین فقط درخواست‌های پشتیبانی‌شده را انجام می‌دهم و هیچ تغییری را بدون تأیید ثبت نمی‌کنم.',
+      'I received your message. A conversational AI model is not configured in this release, so I can only handle supported requests and will never apply a change without confirmation.'
+    ));
   }
 
   document.addEventListener('click',e=>{
@@ -3037,12 +3120,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       return;
     }
 
-    const prompt = e.target.closest('[data-prompt]');
-
-    if (prompt) {
-      $('#chatInput').value = prompt.dataset.prompt;
-      $('#chatForm').requestSubmit();
-    }
   });
 
   document.addEventListener('change',e=>{
@@ -3086,6 +3163,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       $('#monthlyFields').classList.toggle('hidden',e.target.value!=='monthly');
     }
     if (e.target.id==='routineMonthlyMode') syncMonthlyModeFields();
+    if (e.target.id==='taskReminderEnabled' || e.target.id==='taskReminderFrequency') syncTaskReminderFields();
   });
 
   document.addEventListener('input',e=>{
@@ -3094,13 +3172,20 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     }
   });
 
-  $('#quickAdd').addEventListener('click',()=>{
-    openModal('task');
-  });
-
   $('#closeModal').addEventListener('click',closeModal);
   $('#cancelModal').addEventListener('click',closeModal);
   $('#itemForm').addEventListener('submit',saveItem);
+  $('#noDateToggle').addEventListener('change', event => {
+    const noDate = event.target.checked;
+    if (noDate) {
+      $('#itemDate').value = '';
+      $('#jalaliDatePicker').classList.add('hidden');
+    } else {
+      const today = dateKey(new Date());
+      setJalaliDatePicker(today);
+      $('#jalaliDatePicker').classList.remove('hidden');
+    }
+  });
 
   const sidebar = $('#sidebar');
   const menuButton = $('#menuBtn');
@@ -3364,7 +3449,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       });
   }
 
-  // Reminder scheduling is handled exclusively by the server-side Cloudflare Worker.
+  // Reminder scheduling is handled by the Cloudflare Worker while online.
 
   // Firebase Push can receive server-sent messages in the background.
   // Scheduled task delivery still needs a trusted server scheduler.

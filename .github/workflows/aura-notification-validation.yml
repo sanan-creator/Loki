@@ -24,6 +24,9 @@ jobs:
           node --check sw.js
           node --check notification-worker.js
 
+      - name: Run release and notification regression tests
+        run: node --test aura-validation.test.cjs
+
       - name: Check release asset versions and required themes
         run: |
           node <<'NODE'
@@ -35,13 +38,13 @@ jobs:
           for (const theme of ['loki', 'spider', 'cyber', 'obsidian', 'arctic']) {
             if (!app.includes(theme)) throw new Error('Missing theme: ' + theme);
           }
-          if (!index.includes('app.js?v=39') || !index.includes('styles.css?v=39')) {
-            throw new Error('index.html asset versions are not v39');
+          if (!index.includes('app.js?v=50') || !index.includes('styles.css?v=50')) {
+            throw new Error('index.html asset versions are not v50');
           }
-          if (!sw.includes('aura-cache-release-v39') ||
-              !sw.includes('./app.js?v=39') ||
-              !sw.includes('./styles.css?v=39')) {
-            throw new Error('Service Worker cache/assets are not aligned to v39');
+          if (!sw.includes('aura-cache-release-v50') ||
+              !sw.includes('./app.js?v=50') ||
+              !sw.includes('./styles.css?v=50')) {
+            throw new Error('Service Worker cache/assets are not aligned to v50');
           }
           console.log('Release assets and all five themes verified.');
           NODE
