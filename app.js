@@ -2857,7 +2857,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
           done:false, createdAt:Date.now(), modifiedAt:Date.now()
         });
         persist();
-        render();
+        const taskCount = $('#taskCount');
+        if (taskCount) taskCount.textContent = tasks.filter(t=>!t.done).length;
         add('bot',text(
           `تسک «${action.title}» ثبت شد · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`,
           `Task “${action.title}” was created · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`
