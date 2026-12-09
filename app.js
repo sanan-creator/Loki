@@ -829,8 +829,6 @@
       settings:text('تنظیمات','Settings')
     })[page];
 
-    $('#quickAdd span').textContent =
-      text('کار جدید','New task');
   }
 
   function setPage(p) {
@@ -1478,9 +1476,6 @@
             ${text('نمایش کارهای باز','Show open tasks')}
           </button>
 
-          <button data-prompt="${text('یک روتین جدید بساز','Create a new routine')}">
-            ${text('ساخت روتین','Create routine')}
-          </button>
         </div>
       </div>
     `;
@@ -2307,9 +2302,11 @@ function accountSettingsCard() {
       <select id="jalaliYear" aria-label="${text('سال شمسی','Persian year')}"></select>
       <select id="jalaliMonth" aria-label="${text('ماه شمسی','Persian month')}"></select>
       <select id="jalaliDay" aria-label="${text('روز','Day')}"></select>
-      <button type="button" id="clearJalaliDate" class="mini-btn">
-        ${text('بدون تاریخ','No date')}
-      </button>
+      <div class="jalali-date-clear-row">
+        <button type="button" id="clearJalaliDate" class="mini-btn">
+          ${text('بدون تاریخ','No date')}
+        </button>
+      </div>
     `;
 
     original.insertAdjacentElement('afterend',wrap);
@@ -2437,6 +2434,8 @@ function accountSettingsCard() {
         margin-top:7px
       }
 
+      .jalali-date-clear-row{flex:0 0 100%;display:flex;justify-content:flex-start;margin-top:-3px}
+      .jalali-date-clear-row #clearJalaliDate{min-height:0;padding:5px 10px;font-size:11px;line-height:1.35;opacity:.88}
       .jalali-date-picker select{
         min-width:82px;
         flex:1;
@@ -2537,6 +2536,15 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#taskDetailDialog').showModal();
   }
 
+  function syncTaskReminderFields() {
+    const enabled = $('#taskReminderEnabled')?.checked === true;
+    const options = $('#taskReminderOptions');
+    if (options) options.classList.toggle('hidden', !enabled);
+    const frequency = $('#taskReminderFrequency')?.value || 'minutes';
+    const intervalField = $('#taskReminderIntervalField');
+    if (intervalField) intervalField.classList.toggle('hidden', !enabled || frequency !== 'minutes');
+  }
+
   function syncMonthlyModeFields() {
     const modeField = $('#routineMonthlyMode');
     if (!modeField) return;
@@ -2579,6 +2587,12 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     setJalaliDatePicker($('#itemDate').value);
 
     $('#itemTime').value = item?.time||'';
+
+    const savedReminder = item?.reminder && typeof item.reminder === 'object' ? item.reminder : {};
+    $('#taskReminderEnabled').checked = savedReminder.enabled === true;
+    $('#taskReminderFrequency').value = ['minutes','hourly','daily'].includes(savedReminder.cadence) ? savedReminder.cadence : 'minutes';
+    $('#taskReminderInterval').value = [5,10,15,30,45].includes(Number(savedReminder.intervalMinutes)) ? String(Number(savedReminder.intervalMinutes)) : '10';
+    syncTaskReminderFields();
 
     $('#taskFields').classList.toggle('hidden',isRoutine);
     $('#priorityField').classList.toggle('hidden',isRoutine);
@@ -2631,6 +2645,17 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     if (kind==='task') {
       $('#jalaliDatePicker')?._sync?.();
 
+      const reminderEnabled = $('#taskReminderEnabled').checked;
+      const reminder = {
+        enabled: reminderEnabled,
+        cadence: $('#taskReminderFrequency').value,
+        intervalMinutes: Number($('#taskReminderInterval').value)
+      };
+      if (reminderEnabled && (!$('#itemDate').value || !$('#itemTime').value)) {
+        showToast(text('برای یادآوری تکرارشونده، تاریخ و ساعت تسک را مشخص کن.','Set both a date and time to enable repeating reminders.'));
+        return;
+      }
+
       const obj = {
         id:id||uid(),
         title,
@@ -2639,6 +2664,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         priority:$('#itemPriority').value,
         date:$('#itemDate').value,
         time:$('#itemTime').value,
+        reminder,
         done:id
           ?(tasks.find(t=>String(t.id)===String(id))?.done||false)
           :false,
@@ -2786,21 +2812,21 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
 
     let date = new Date();
 
-    if (/فردا|tomorrow/.test(lower)) {
-      date.setDate(date.getDate()+1);
-    } else if (/پس.?فردا/.test(lower)) {
+    if (/پس.?فردا|day after tomorrow/.test(lower)) {
       date.setDate(date.getDate()+2);
+    } else if (/فردا|tomorrow/.test(lower)) {
+      date.setDate(date.getDate()+1);
     }
 
     let time = '';
 
     const tm = lower.match(
-      /(?:ساعت\s*)?(\d{1,2})(?::(\d{2}))?\s*(?:صبح|عصر|شب|am|pm)?/
+      /(?:ساعت\s*|at\s*)?(\d{1,2})(?::(\d{2}))?\s*(?:صبح|عصر|شب|am|pm)?/
     );
 
     if (
       tm&&
-      /ساعت|am|pm|صبح|عصر|شب/.test(lower)
+      /ساعت|\bat\s*\d|am|pm|صبح|عصر|شب/.test(lower)
     ) {
       let h = Number(tm[1]);
 
@@ -2815,16 +2841,16 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     }
 
     let title = input.replace(
-      /فردا|tomorrow|پس.?فردا|ساعت\s*[0-9۰-۹٠-٩]{1,2}(?::[0-9۰-۹٠-٩]{2})?\s*(صبح|عصر|شب)?/gi,
+      /پس.?فردا|فردا|tomorrow|day after tomorrow|ساعت\s*[0-9۰-۹٠-٩]{1,2}(?::[0-9۰-۹٠-٩]{2})?\s*(صبح|عصر|شب)?|\bat\s*[0-9۰-۹٠-٩]{1,2}(?::[0-9۰-۹٠-٩]{2})?\s*(am|pm)?/gi,
       ''
     ).trim();
 
     title = title.replace(
-      /^(لطفا|لطفاً|یک کار|یه کار|ثبت کن|یادآوری کن)\s*/,
+      /^(لطفا|لطفاً|یک کار|یه کار|ثبت کن|ثبت کار|برای|کار|یادآوری کن)\s*/,
       ''
     ).trim();
 
-    if (!title) title = input;
+    title = title.replace(/^(برای|که|را)\s*/,'').trim();
 
     return {
       type:'task',
@@ -3041,7 +3067,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
 
     if (prompt) {
       $('#chatInput').value = prompt.dataset.prompt;
-      $('#chatForm').requestSubmit();
+      $('#chatInput').focus();
+      showToast(text('متن آماده شد؛ برای ثبت کار دکمه ارسال را بزن.','Prompt ready. Press Send to create the task.'));
     }
   });
 
@@ -3086,16 +3113,13 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       $('#monthlyFields').classList.toggle('hidden',e.target.value!=='monthly');
     }
     if (e.target.id==='routineMonthlyMode') syncMonthlyModeFields();
+    if (e.target.id==='taskReminderEnabled' || e.target.id==='taskReminderFrequency') syncTaskReminderFields();
   });
 
   document.addEventListener('input',e=>{
     if (e.target.id==='taskSearch') {
       filterTasks();
     }
-  });
-
-  $('#quickAdd').addEventListener('click',()=>{
-    openModal('task');
   });
 
   $('#closeModal').addEventListener('click',closeModal);
