@@ -477,6 +477,36 @@ function isDue(time, local, windowMinutes = DELIVERY_WINDOW_MINUTES) {
     current <= target + windowMinutes;
 }
 
+function taskReminderOccurrence(task, local, createdLocalDate) {
+  const reminder = task && task.reminder;
+  if (!reminder || reminder.enabled !== true || task.done) return null;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(task.date || ""))) return null;
+  if (!/^\\d{2}:\\d{2}$/.test(String(task.time || ""))) return null;
+  const [year, month, day] = task.date.split("-").map(Number);
+  const [hour, minute] = task.time.split(":").map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
+  const targetDay = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+  const currentDay = Math.floor(Date.UTC(local.year, local.month - 1, local.day) / 86400000);
+  const targetMinute = hour * 60 + minute;
+  const currentMinute = Number(local.hour) * 60 + Number(local.minute);
+  if (!Number.isFinite(currentMinute) || currentDay > targetDay) return null;
+
+  const cadence = reminder.cadence || "minutes";
+  if (cadence === "daily") {
+    if (!createdLocalDate || local.date < createdLocalDate || currentMinute !== targetMinute) return null;
+    return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":daily:" + local.date };
+  }
+
+  const interval = cadence === "hourly" ? 60 : cadence === "minutes" ? Number(reminder.intervalMinutes) : 0;
+  if (![5, 10, 15, 30, 45, 60].includes(interval)) return null;
+  const minutesUntilDue = (targetDay - currentDay) * 1440 + targetMinute - currentMinute;
+  if (minutesUntilDue < 0 || minutesUntilDue > 1440) return null;
+  const elapsedSinceStart = 1440 - minutesUntilDue;
+  if (elapsedSinceStart % interval !== 0) return null;
+  const slot = Math.floor(elapsedSinceStart / interval);
+  return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":" + cadence + ":" + interval + ":" + slot };
+}
+
 function jalaliLeap(year) {
   const breaks = [
     -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181,
@@ -1081,18 +1111,11 @@ async function processUser(
       : "A.U.R.A routine reminder";
 
     for (const task of tasks) {
-      if (
-        !task ||
-        task.done ||
-        task.date !== local.date ||
-        !isDue(task.time, local)
-      ) {
-        continue;
-      }
-
-      const eventKey =
-        "task:" + task.id + ":" +
-        task.date + ":" + task.time;
+      if (!task || task.done || !task.reminder || task.reminder.enabled !== true) continue;
+      const createdAt = task.createdAt ? new Date(task.createdAt) : now;
+      const createdLocalDate = Number.isNaN(createdAt.getTime()) ? local.date : localParts(createdAt, effectiveTimezone).date;
+      const occurrence = taskReminderOccurrence(task, local, createdLocalDate);
+      if (!occurrence) continue;
 
       try {
         const result = await sendOnce(
@@ -1101,7 +1124,7 @@ async function processUser(
           userId,
           deviceId,
           device,
-          eventKey,
+          occurrence.eventKey,
           taskTitle,
           String(task.title || "A.U.R.A")
         );
