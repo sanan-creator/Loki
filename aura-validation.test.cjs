@@ -307,3 +307,25 @@ test('Jarvis suggestions require explicit send and obsolete actions are absent',
   assert.match(index,/id="taskReminderEnabled"/);
   assert.match(index,/value="45">هر ۴۵ دقیقه/);
 });
+
+
+test('offline foreground reminder fallback uses the same cadence and stops for completed tasks', () => {
+  const source = read('app.js');
+  const start = source.indexOf('  function offlineTaskReminderOccurrence(');
+  const end = source.indexOf('  function toggleDone(', start);
+  assert.ok(start >= 0 && end > start);
+  const context = { Date, Math, Number, String, Object, Array };
+  context.dateKey = date => {
+    const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
+    return y+'-'+m+'-'+d;
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(start,end)+';globalThis.__test=offlineTaskReminderOccurrence;',context);
+  const occurrence = context.__test;
+  const task = {id:'offline-1',date:'2026-12-10',time:'09:00',createdAt:Date.UTC(2026,11,7,8),done:false,reminder:{enabled:true,cadence:'minutes',intervalMinutes:10}};
+  assert.ok(occurrence(task,new Date(2026,11,9,9,0)));
+  assert.equal(occurrence(task,new Date(2026,11,9,9,1)),null);
+  task.reminder={enabled:true,cadence:'daily'};
+  assert.ok(occurrence(task,new Date(2026,11,7,9,0)));
+  assert.equal(occurrence({...task,done:true},new Date(2026,11,7,9,0)),null);
+});
