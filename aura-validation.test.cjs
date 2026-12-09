@@ -347,3 +347,14 @@ test('editing a task changes its reminder occurrence identity', () => {
   const edited = worker.taskReminderOccurrence({...base,modifiedAt:200},local,'2026-12-08');
   assert.notEqual(first.eventKey,edited.eventKey);
 });
+
+test('task no-date toggle clears the date and turning it off restores today', () => {
+  const app=read('app.js'), index=read('index.html');
+  assert.match(index,/id="noDateToggle"/);
+  assert.match(app,/\$\('#noDateToggle'\)\.checked = !initialTaskDate/);
+  assert.match(app,/if \(noDate\) \{/);
+  assert.match(app,/\$\('#itemDate'\)\.value = ''/);
+  assert.match(app,/const today = dateKey\(new Date\(\)\)/);
+  assert.match(app,/setJalaliDatePicker\(today\)/);
+  assert.doesNotMatch(app,/clearJalaliDate|jalali-date-clear-row/);
+});
