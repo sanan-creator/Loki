@@ -478,8 +478,12 @@ function isDue(time, local, windowMinutes = DELIVERY_WINDOW_MINUTES) {
 }
 
 function taskReminderOccurrence(task, local, createdLocalDate) {
-  const reminder = task && task.reminder;
-  if (!reminder || reminder.enabled !== true || task.done) return null;
+  if (!task || task.done) return null;
+  const reminder = task.reminder;
+  if (!reminder || reminder.enabled !== true) {
+    if (task.date !== local.date || !isDue(task.time, local)) return null;
+    return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":due" };
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(task.date || ""))) return null;
   if (!/^\d{2}:\d{2}$/.test(String(task.time || ""))) return null;
   const [year, month, day] = task.date.split("-").map(Number);
@@ -1111,7 +1115,7 @@ async function processUser(
       : "A.U.R.A routine reminder";
 
     for (const task of tasks) {
-      if (!task || task.done || !task.reminder || task.reminder.enabled !== true) continue;
+      if (!task || task.done) continue;
       const createdAt = task.createdAt ? new Date(task.createdAt) : now;
       const createdLocalDate = Number.isNaN(createdAt.getTime()) ? local.date : localParts(createdAt, effectiveTimezone).date;
       const occurrence = taskReminderOccurrence(task, local, createdLocalDate);
