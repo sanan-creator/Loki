@@ -1436,47 +1436,22 @@
         <div class="assistant-intro">
           <div class="assistant-orb"><img src="jarvis-logo.jpg?v=22" alt="Jarvis J emblem"></div>
           <div class="eyebrow">JARVIS / PERSONAL ASSISTANT</div>
-
           <h2>Jarvis</h2>
-
-          <p>
-            ${text(
-              'فعلاً می‌تونی با زبان طبیعی کار ثبت کنی و کارهایت را مرور کنی. اتصال هوش مصنوعی آنلاین در مرحله بعدی فعال می‌شود.',
-              'For now, create tasks in natural language and review your plans. Online AI integration comes in a later stage.'
-            )}
-          </p>
+          <p>${text(
+            'درخواستت را به زبان طبیعی بنویس. پیش از هر تغییر در کارها یا روتین‌ها، تأییدت را می‌گیرم.',
+            'Write naturally. I will ask for confirmation before changing tasks or routines.'
+          )}</p>
         </div>
-
         <div class="chat-log" id="chatLog">
-          <div class="bubble bot">
-            ${text(
-              'سلام! مثلاً بنویس: «فردا ساعت ۵ ریاضی بخون» تا یک کار برات ثبت کنم.',
-              'Hi! Try: “Study math tomorrow at 5” and I’ll create a task.'
-            )}
-          </div>
+          <div class="bubble bot">${text(
+            'سلام. می‌توانم کارهای باز را مرور کنم و برای ثبت کار یا شروع ساخت روتین، ابتدا جزئیات را با تو هماهنگ کنم. برای انجام هر تغییر، تأیید لازم است.',
+            'Hello. I can review open tasks and prepare task or routine changes. I will always ask before applying a change.'
+          )}</div>
         </div>
-
         <form class="chat-form" id="chatForm">
-          <input
-            id="chatInput"
-            placeholder="${text('به Jarvis بگو چه کاری داری...','Tell Jarvis what you need to do...')}"
-          >
-
-          <button class="primary-btn">
-            ${text('ارسال','Send')}
-          </button>
+          <input id="chatInput" autocomplete="off" placeholder="${text('پیامت را اینجا بنویس...','Write your message...')}">
+          <button class="primary-btn">${text('ارسال','Send')}</button>
         </form>
-
-        <div class="suggestions">
-          <button data-prompt="${text('فردا ساعت ۵ ریاضی بخون','Study math tomorrow at 5')}">
-            ${text('ثبت کار برای فردا','Add task for tomorrow')}
-          </button>
-
-          <button data-prompt="${text('کارهای باز من رو نشون بده','Show my open tasks')}">
-            ${text('نمایش کارهای باز','Show open tasks')}
-          </button>
-
-        </div>
       </div>
     `;
   }
@@ -2767,40 +2742,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     showToast(text('حذف شد.','Deleted.'));
   }
 
-  function offlineTaskReminderOccurrence(task, now) {
-    if (!task || task.done || !task.date || !task.time) return null;
-    const reminder = task.reminder;
-    const revision = task.modifiedAt || task.createdAt || 0;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(task.date)) || !/^\d{2}:\d{2}$/.test(String(task.time))) return null;
-    const currentDate = dateKey(now);
-    if (currentDate > task.date) return null;
-    const [year, month, day] = task.date.split('-').map(Number);
-    const [hour, minute] = task.time.split(':').map(Number);
-    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
-    const targetDay = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
-    const currentDay = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-    const targetMinute = hour * 60 + minute;
-    const currentMinute = now.getHours() * 60 + now.getMinutes();
-    if (!reminder || reminder.enabled !== true) {
-      if (currentDate !== task.date || currentMinute !== targetMinute) return null;
-      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':rev:' + revision + ':due' };
-    }
-    const cadence = reminder.cadence || 'minutes';
-    if (cadence === 'daily') {
-      const createdAt = task.createdAt ? new Date(task.createdAt) : now;
-      if (currentDate < dateKey(createdAt) || currentMinute !== targetMinute) return null;
-      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':rev:' + revision + ':daily:' + currentDate };
-    }
-    const interval = cadence === 'hourly' ? 60 : cadence === 'minutes' ? Number(reminder.intervalMinutes) : 0;
-    if (![5,10,15,30,45,60].includes(interval)) return null;
-    const minutesUntilDue = (targetDay - currentDay) * 1440 + targetMinute - currentMinute;
-    if (minutesUntilDue < 0 || minutesUntilDue > 1440) return null;
-    const elapsedSinceStart = 1440 - minutesUntilDue;
-    if (elapsedSinceStart % interval !== 0) return null;
-    const slot = Math.floor(elapsedSinceStart / interval);
-    return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':rev:' + revision + ':' + cadence + ':' + interval + ':' + slot };
-  }
-
   function toggleDone(id,done) {
     id = String(id);
     tasks = tasks.map(t=>String(t.id)===id?{...t,done,modifiedAt:Date.now()}:t);
@@ -2894,79 +2835,74 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     };
   }
 
+  let jarvisPendingAction = null;
+
   function assistantSend(input) {
     const log = $('#chatLog');
-
     const add = (who,msg) => {
-      log.insertAdjacentHTML(
-        'beforeend',
-        `<div class="bubble ${who}">${escapeHtml(msg)}</div>`
-      );
-
+      log.insertAdjacentHTML('beforeend', `<div class="bubble ${who}">${escapeHtml(msg)}</div>`);
       log.scrollTop = log.scrollHeight;
     };
-
+    const normalized = input.trim().toLowerCase();
     add('user',input);
 
+    if (jarvisPendingAction && /^(تأیید|تایید|بله|آره|اره|انجام بده|ثبت کن|yes|y|confirm|do it)$/i.test(normalized)) {
+      const action = jarvisPendingAction;
+      jarvisPendingAction = null;
+      if (action.type === 'task') {
+        tasks.unshift({
+          id:uid(), title:action.title, notes:'',
+          category:/درس|ریاضی|مطالعه|study|math/.test(action.source.toLowerCase())?'study':'personal',
+          priority:'normal', date:action.date, time:action.time,
+          done:false, createdAt:Date.now(), modifiedAt:Date.now()
+        });
+        persist();
+        render();
+        add('bot',text(
+          `تسک «${action.title}» ثبت شد · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`,
+          `Task “${action.title}” was created · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`
+        ));
+      } else if (action.type === 'routine') {
+        add('bot',text('فرم ساخت روتین باز شد؛ جزئیات را تکمیل و دکمه ذخیره را بزن.','The routine form is ready. Complete its details and press Save.'));
+        setPage('routines');
+        openModal('routine');
+      }
+      return;
+    }
+
+    if (jarvisPendingAction && /^(لغو|نه|خیر|بی‌خیال|انصراف|cancel|no|n)$/i.test(normalized)) {
+      jarvisPendingAction = null;
+      add('bot',text('درخواست لغو شد؛ تغییری اعمال نکردم.','Cancelled. No changes were made.'));
+      return;
+    }
+
     const parsed = parseNatural(input);
-
-    if (parsed.type==='list') {
+    if (parsed.type === 'list') {
       const open = tasks.filter(t=>!t.done);
-
-      add(
-        'bot',
-        open.length
-          ?open.map((t,i)=>`${i+1}. ${t.title}`).join(' · ')
-          :text('کار بازی نداری.','You have no open tasks.')
-      );
-
+      add('bot',open.length?open.map((t,i)=>`${i+1}. ${t.title}`).join(' · '):text('کار بازی نداری.','You have no open tasks.'));
       return;
     }
 
-    if (parsed.type==='routine') {
-      setPage('routines');
-      openModal('routine');
+    if (parsed.type === 'routine') {
+      jarvisPendingAction = {type:'routine'};
+      add('bot',text('درخواست ساخت روتین است. اگر تأیید می‌کنی «تأیید» را بنویس؛ برای لغو «لغو» را بفرست.','You asked to create a routine. Type “confirm” to open the routine form, or “cancel”.'));
       return;
     }
 
-    if (!parsed.title) {
-      add(
-        'bot',
-        text(
-          'متوجه عنوان کار نشدم؛ دوباره واضح‌تر بنویس.',
-          'I could not identify the task title. Please rephrase.'
-        )
-      );
-
+    if (parsed.type === 'task' && parsed.title) {
+      jarvisPendingAction = {...parsed, type:'task', source:input};
+      add('bot',text(
+        `می‌خواهی این تسک ثبت شود؟ «${parsed.title}» · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}. برای ثبت «تأیید» و برای لغو «لغو» را بنویس.`,
+        `Create this task? “${parsed.title}” · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}. Type “confirm” or “cancel”.`
+      ));
       return;
     }
 
-    tasks.unshift({
-      id:uid(),
-      title:parsed.title,
-      notes:'',
-      category:/درس|ریاضی|مطالعه|study|math/.test(input.toLowerCase())
-        ?'study'
-        :'personal',
-      priority:'normal',
-      date:parsed.date,
-      time:parsed.time,
-      done:false,
-      createdAt:Date.now()
-    });
-
-    persist();
-
-    add(
-      'bot',
-      text(
-        `ثبت شد: ${parsed.title} · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}`,
-        `Added: ${parsed.title} · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}`
-      )
-    );
-
-    $('#taskCount').textContent =
-      tasks.filter(t=>!t.done).length;
+    jarvisPendingAction = null;
+    add('bot',text(
+      'پیامت را دریافت کردم. در این نسخه، اتصال مدل هوش مصنوعی مکالمه‌ای هنوز پیکربندی نشده؛ بنابراین فقط درخواست‌های پشتیبانی‌شده را انجام می‌دهم و هیچ تغییری را بدون تأیید ثبت نمی‌کنم.',
+      'I received your message. A conversational AI model is not configured in this release, so I can only handle supported requests and will never apply a change without confirmation.'
+    ));
   }
 
   document.addEventListener('click',e=>{
@@ -3097,13 +3033,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       return;
     }
 
-    const prompt = e.target.closest('[data-prompt]');
-
-    if (prompt) {
-      $('#chatInput').value = prompt.dataset.prompt;
-      $('#chatInput').focus();
-      showToast(text('متن آماده شد؛ برای ثبت کار دکمه ارسال را بزن.','Prompt ready. Press Send to create the task.'));
-    }
   });
 
   document.addEventListener('change',e=>{
@@ -3421,69 +3350,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         console.error('LOKI SW ERROR:',err);
       });
   }
-
-  // Server push handles background delivery while connected. This fallback
-  // covers offline reminders only while the A.U.R.A page remains open.
-  const OFFLINE_REMINDER_SEEN_KEY = 'aura_offline_reminder_deliveries_v1';
-  let lastOfflineReminderMinute = '';
-
-  function rememberOfflineReminder(key) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(OFFLINE_REMINDER_SEEN_KEY) || '{}');
-      const cutoff = Date.now() - 7 * 86400000;
-      for (const [savedKey, timestamp] of Object.entries(saved)) {
-        if (!Number.isFinite(Number(timestamp)) || Number(timestamp) < cutoff) delete saved[savedKey];
-      }
-      if (saved[key]) return false;
-      saved[key] = Date.now();
-      const entries = Object.entries(saved).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,250);
-      localStorage.setItem(OFFLINE_REMINDER_SEEN_KEY, JSON.stringify(Object.fromEntries(entries)));
-      return true;
-    } catch {
-      return true;
-    }
-  }
-
-  async function showOfflineTaskReminder(task, eventKey) {
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      await registration.showNotification(
-        settings.language === 'fa' ? 'یادآوری کار در A.U.R.A' : 'A.U.R.A task reminder',
-        {
-          body: String(task.title || 'A.U.R.A'),
-          icon: './icon-192.png',
-          badge: './icon-192.png',
-          tag: eventKey,
-          renotify: false,
-          data: { url: './', reminderKey: eventKey }
-        }
-      );
-    } catch (error) {
-      console.warn('A.U.R.A offline reminder could not be displayed:', error);
-    }
-  }
-
-  setInterval(() => {
-    if (
-      navigator.onLine ||
-      !deviceNotificationsEnabled() ||
-      !('Notification' in window) ||
-      Notification.permission !== 'granted' ||
-      !('serviceWorker' in navigator)
-    ) return;
-
-    const now = new Date();
-    const minuteKey = dateKey(now) + ':' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-    if (minuteKey === lastOfflineReminderMinute) return;
-    lastOfflineReminderMinute = minuteKey;
-
-    for (const task of tasks) {
-      const occurrence = offlineTaskReminderOccurrence(task, now);
-      if (occurrence && rememberOfflineReminder(occurrence.eventKey)) {
-        showOfflineTaskReminder(task, occurrence.eventKey);
-      }
-    }
-  }, 15000);
 
   // Reminder scheduling is handled by the Cloudflare Worker while online.
 
