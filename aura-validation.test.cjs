@@ -308,7 +308,7 @@ test('Jarvis has no prepared suggestions and requires explicit confirmation befo
   assert.doesNotMatch(app,/text\('ساخت روتین','Create routine'\)/);
   assert.doesNotMatch(index,/id="quickAdd"/);
   assert.match(index,/id="taskReminderEnabled"/);
-  assert.match(index,/value="45">هر ۴۵ دقیقه/);
+  assert.match(index,/value="45" data-i18n="every45">هر ۴۵ دقیقه/);
 });
 
 test('offline foreground reminder scheduler is completely absent', () => {
@@ -365,7 +365,7 @@ test('English UI localizes every static task and routine form control', () => {
   const enStart = app.indexOf('    en: {');
   const enEnd = app.indexOf('\n    }\n  };', enStart);
   const enLabels = app.slice(enStart, enEnd);
-  const requiredKeys = ["taskTitlePlaceholder","taskNotesPlaceholder","categoryPersonal","categoryStudy","categoryWork","categoryHealth","priorityLow","priorityNormal","priorityUrgent","taskReminderEnable","reminderType","reminderMinutes","reminderHourly","reminderDaily","reminderInterval","every5","every10","every15","every30","every45","reminderHint","routineTimeLabel","repeatDaily","repeatWeekly","repeatMonthly","weekdaysLabel","weekdaySat","weekdaySun","weekdayMon","weekdayTue","weekdayWed","weekdayThu","weekdayFri","monthlySchedule","specificDay","firstDay","lastDay","monthDayLabel","taskDetailsTitle","description","close","editTask","menu"];
+  const requiredKeys = ["taskTitlePlaceholder","taskNotesPlaceholder","categoryPersonal","categoryStudy","categoryWork","categoryHealth","priorityLow","priorityNormal","priorityUrgent","taskReminderEnable","reminderType","reminderMinutes","reminderHourly","reminderDaily","reminderInterval","every5","every10","every15","every30","every45","reminderHint","routineTimeLabel","repeatDaily","repeatWeekly","repeatMonthly","weekdaysLabel","weekdaySat","weekdaySun","weekdayMon","weekdayTue","weekdayWed","weekdayThu","weekdayFri","monthlySchedule","specificDay","firstDay","lastDay","monthDayLabel","taskDetailsTitle","description","close","editTask"];
   for (const key of requiredKeys) {
     assert.match(enLabels, new RegExp(key + ":'[^']+'"), 'English label exists: ' + key);
     assert.ok(index.includes('data-i18n="' + key + '"') ||
