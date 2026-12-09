@@ -2277,11 +2277,6 @@ function accountSettingsCard() {
       <select id="jalaliYear" aria-label="${text('سال شمسی','Persian year')}"></select>
       <select id="jalaliMonth" aria-label="${text('ماه شمسی','Persian month')}"></select>
       <select id="jalaliDay" aria-label="${text('روز','Day')}"></select>
-      <div class="jalali-date-clear-row">
-        <button type="button" id="clearJalaliDate" class="mini-btn">
-          ${text('بدون تاریخ','No date')}
-        </button>
-      </div>
     `;
 
     original.insertAdjacentElement('afterend',wrap);
@@ -2346,13 +2341,6 @@ function accountSettingsCard() {
 
     day.addEventListener('change',syncHidden);
 
-    $('#clearJalaliDate').addEventListener('click',()=>{
-      year.value = '';
-      month.value = '';
-      refreshDays();
-      original.value = '';
-    });
-
     function syncHidden() {
       if (year.value&&month.value&&day.value) {
         try {
@@ -2409,8 +2397,6 @@ function accountSettingsCard() {
         margin-top:7px
       }
 
-      .jalali-date-clear-row{flex:0 0 100%;display:flex;justify-content:flex-start;margin-top:-3px}
-      .jalali-date-clear-row #clearJalaliDate{min-height:0;padding:5px 10px;font-size:11px;line-height:1.35;opacity:.88}
       .jalali-date-picker select{
         min-width:82px;
         flex:1;
@@ -2556,10 +2542,11 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#itemCategory').value = item?.category||'personal';
     $('#itemPriority').value = priorityKey(item?.priority||'normal');
 
-    $('#itemDate').value =
-      item?.date||(prefill||dateKey(new Date()));
-
-    setJalaliDatePicker($('#itemDate').value);
+    const initialTaskDate = item ? (item.date || '') : (prefill || dateKey(new Date()));
+    $('#itemDate').value = initialTaskDate;
+    $('#noDateToggle').checked = !initialTaskDate;
+    setJalaliDatePicker(initialTaskDate);
+    $('#jalaliDatePicker').classList.toggle('hidden', !initialTaskDate);
 
     $('#itemTime').value = item?.time||'';
 
@@ -3089,6 +3076,17 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   $('#closeModal').addEventListener('click',closeModal);
   $('#cancelModal').addEventListener('click',closeModal);
   $('#itemForm').addEventListener('submit',saveItem);
+  $('#noDateToggle').addEventListener('change', event => {
+    const noDate = event.target.checked;
+    if (noDate) {
+      $('#itemDate').value = '';
+      $('#jalaliDatePicker').classList.add('hidden');
+    } else {
+      const today = dateKey(new Date());
+      setJalaliDatePicker(today);
+      $('#jalaliDatePicker').classList.remove('hidden');
+    }
+  });
 
   const sidebar = $('#sidebar');
   const menuButton = $('#menuBtn');
