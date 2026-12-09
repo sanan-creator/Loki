@@ -262,7 +262,7 @@ test('FCM send maps provider errors and emits a data-only reminder payload', asy
   assert.equal(sentBody.message.data.body, 'Task body');
   assert.equal(sentBody.message.data.reminderKey, 'task:123:2026-12-07:09:00');
   assert.equal(sentBody.message.notification, undefined, 'FCM uses a data-only message for the Service Worker display handler');
-  assert.equal(sentBody.message.webpush.headers.TTL, '3600');
+  assert.equal(sentBody.message.webpush.headers.TTL, '600');
   worker.setFetch(global.fetch);
 });
 
