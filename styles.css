@@ -795,3 +795,5 @@ body { min-height:100vh; min-height:100svh; height:auto; overflow-y:auto; }
 .task-reminder-toggle input{width:16px;height:16px;margin:0;accent-color:var(--theme-accent,var(--green));flex:0 0 auto}
 .task-reminder-panel .form-grid{margin-top:10px}
 .task-reminder-hint{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
+
+.no-date-toggle{margin:2px 0 12px}.no-date-toggle input{accent-color:var(--green);width:16px;height:16px}
