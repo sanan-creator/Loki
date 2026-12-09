@@ -367,7 +367,7 @@ test('English UI localizes every static task and routine form control', () => {
   const enLabels = app.slice(enStart, enEnd);
   const requiredKeys = ["taskTitlePlaceholder","taskNotesPlaceholder","categoryPersonal","categoryStudy","categoryWork","categoryHealth","priorityLow","priorityNormal","priorityUrgent","taskReminderEnable","reminderType","reminderMinutes","reminderHourly","reminderDaily","reminderInterval","every5","every10","every15","every30","every45","reminderHint","routineTimeLabel","repeatDaily","repeatWeekly","repeatMonthly","weekdaysLabel","weekdaySat","weekdaySun","weekdayMon","weekdayTue","weekdayWed","weekdayThu","weekdayFri","monthlySchedule","specificDay","firstDay","lastDay","monthDayLabel","taskDetailsTitle","description","close","editTask","menu"];
   for (const key of requiredKeys) {
-    assert.match(enLabels, new RegExp(key + \":'[^']+'"), 'English label exists: ' + key);
+    assert.match(enLabels, new RegExp(key + ":'[^']+'"), 'English label exists: ' + key);
     assert.ok(index.includes('data-i18n="' + key + '"') ||
       index.includes('data-i18n-placeholder="' + key + '"'), 'HTML is wired to ' + key);
   }
