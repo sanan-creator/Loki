@@ -358,3 +358,26 @@ test('task no-date toggle clears the date and turning it off restores today', ()
   assert.match(app,/setJalaliDatePicker\(today\)/);
   assert.doesNotMatch(app,/clearJalaliDate|jalali-date-clear-row/);
 });
+
+test('English UI localizes every static task and routine form control', () => {
+  const app = read('app.js');
+  const index = read('index.html');
+  const enStart = app.indexOf('    en: {');
+  const enEnd = app.indexOf('\n    }\n  };', enStart);
+  const enLabels = app.slice(enStart, enEnd);
+  const requiredKeys = ["taskTitlePlaceholder","taskNotesPlaceholder","categoryPersonal","categoryStudy","categoryWork","categoryHealth","priorityLow","priorityNormal","priorityUrgent","taskReminderEnable","reminderType","reminderMinutes","reminderHourly","reminderDaily","reminderInterval","every5","every10","every15","every30","every45","reminderHint","routineTimeLabel","repeatDaily","repeatWeekly","repeatMonthly","weekdaysLabel","weekdaySat","weekdaySun","weekdayMon","weekdayTue","weekdayWed","weekdayThu","weekdayFri","monthlySchedule","specificDay","firstDay","lastDay","monthDayLabel","taskDetailsTitle","description","close","editTask","menu","backToApp"];
+  for (const key of requiredKeys) {
+    assert.match(enLabels, new RegExp(key + \":'[^']+'"), 'English label exists: ' + key);
+    assert.ok(index.includes('data-i18n="' + key + '"') ||
+      index.includes('data-i18n-placeholder="' + key + '"'), 'HTML is wired to ' + key);
+  }
+  assert.match(app, /data-i18n-placeholder/);
+  assert.match(app, /data-i18n-aria-label/);
+});
+
+test('release workflow validates matching v50 app and stylesheet assets', () => {
+  const workflow = read('.github/workflows/aura-notification-validation.yml');
+  assert.match(workflow, /app\\.js\\?v=50/);
+  assert.match(workflow, /styles\\.css\\?v=50/);
+  assert.doesNotMatch(workflow, /v=49/);
+});
