@@ -787,3 +787,11 @@ html { min-height:100%; background:#000000; }
 body { min-height:100vh; min-height:100svh; height:auto; overflow-y:auto; }
 .app-shell { min-height:100vh; min-height:100svh; height:auto; }
 .main { min-height:100vh; min-height:100svh; }
+
+
+/* Optional per-task repeating reminder controls. */
+.task-reminder-panel{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel2) 76%,transparent)}
+.task-reminder-toggle{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13px;color:var(--text)}
+.task-reminder-toggle input{width:16px;height:16px;margin:0;accent-color:var(--theme-accent,var(--green));flex:0 0 auto}
+.task-reminder-panel .form-grid{margin-top:10px}
+.task-reminder-hint{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
