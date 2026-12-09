@@ -47,7 +47,7 @@ function loadAppCalendar() {
 
 const worker = loadWorker();
 
-test('JavaScript and release configuration are aligned to v47', () => {
+test('JavaScript and release configuration are aligned to v48', () => {
   for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
     assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
   }
@@ -56,11 +56,11 @@ test('JavaScript and release configuration are aligned to v47', () => {
   }
   const index = read('index.html');
   const sw = read('sw.js');
-  assert.match(index, /styles\.css\?v=47/);
-  assert.match(index, /app\.js\?v=47/);
+  assert.match(index, /styles\.css\?v=48/);
+  assert.match(index, /app\.js\?v=48/);
   assert.match(sw, /aura-cache-release-v48/);
-  assert.match(sw, /\.\/styles\.css\?v=47/);
-  assert.match(sw, /\.\/app\.js\?v=47/);
+  assert.match(sw, /\.\/styles\.css\?v=48/);
+  assert.match(sw, /\.\/app\.js\?v=48/);
 });
 
 test('all five required themes and monthly modes remain available', () => {
@@ -281,9 +281,12 @@ test('per-task repeating reminder schedules daily, hourly, and selected minute i
   assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,5),'2026-12-07'));
   assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',9,3),'2026-12-07'),null);
   assert.equal(worker.taskReminderOccurrence(task,at('2026-12-08',9,0),'2026-12-07'),null);
+  for (const interval of [10,15,30,45]) {
+    task.reminder={enabled:true,cadence:'minutes',intervalMinutes:interval};
+    assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,interval),'2026-12-07'), 'interval '+interval+' should fire on its boundary');
+    assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',9,1),'2026-12-07'),null);
+  }
   task.reminder={enabled:true,cadence:'minutes',intervalMinutes:15};
-  assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',9,15),'2026-12-07'));
-  assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',9,10),'2026-12-07'),null);
   task.reminder={enabled:true,cadence:'hourly'};
   assert.ok(worker.taskReminderOccurrence(task,at('2026-12-09',10,0),'2026-12-07'));
   assert.equal(worker.taskReminderOccurrence(task,at('2026-12-09',10,5),'2026-12-07'),null);
