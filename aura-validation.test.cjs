@@ -326,7 +326,7 @@ test('worker catches up only the newest missed task reminder within the bounded 
   assert.equal(occurrence.ageMinutes,2);
   assert.match(occurrence.eventKey,/:minutes:5:1$/);
   assert.equal(worker.CATCH_UP_WINDOW_MINUTES,9);
-  const stale=worker.taskReminderOccurrenceWithCatchUp(task,new Date('2026-12-09T06:10:00Z'),'Asia/Tehran',createdLocalDate);
+  const stale=worker.taskReminderOccurrenceWithCatchUp(task,new Date('2026-12-09T05:50:00Z'),'Asia/Tehran',createdLocalDate);
   assert.equal(stale,null);
 });
 
