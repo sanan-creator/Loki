@@ -335,6 +335,15 @@ test('tasks without repeating reminders retain their original one-time due alert
   const task = {id:'legacy-task',date:'2026-12-10',time:'09:00',done:false};
   const local = {date:'2026-12-10',year:2026,month:12,day:10,hour:'09',minute:'02'};
   const occurrence = worker.taskReminderOccurrence(task,local,'2026-12-09');
-  assert.equal(occurrence.eventKey,'task:legacy-task:2026-12-10:09:00:due');
+  assert.equal(occurrence.eventKey,'task:legacy-task:2026-12-10:09:00:rev:0:due');
   assert.equal(worker.taskReminderOccurrence(task,{...local,minute:'10'},'2026-12-09'),null);
+});
+
+
+test('editing a task changes its reminder occurrence identity', () => {
+  const base = {id:'revision-task',date:'2026-12-10',time:'09:00',done:false,reminder:{enabled:true,cadence:'minutes',intervalMinutes:10}};
+  const local = {date:'2026-12-09',year:2026,month:12,day:9,hour:'09',minute:'00'};
+  const first = worker.taskReminderOccurrence({...base,modifiedAt:100},local,'2026-12-08');
+  const edited = worker.taskReminderOccurrence({...base,modifiedAt:200},local,'2026-12-08');
+  assert.notEqual(first.eventKey,edited.eventKey);
 });
