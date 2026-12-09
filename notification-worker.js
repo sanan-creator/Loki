@@ -480,9 +480,10 @@ function isDue(time, local, windowMinutes = DELIVERY_WINDOW_MINUTES) {
 function taskReminderOccurrence(task, local, createdLocalDate) {
   if (!task || task.done) return null;
   const reminder = task.reminder;
+  const revision = task.modifiedAt || task.createdAt || 0;
   if (!reminder || reminder.enabled !== true) {
     if (task.date !== local.date || !isDue(task.time, local)) return null;
-    return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":due" };
+    return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":rev:" + revision + ":due" };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(task.date || ""))) return null;
   if (!/^\d{2}:\d{2}$/.test(String(task.time || ""))) return null;
@@ -498,7 +499,7 @@ function taskReminderOccurrence(task, local, createdLocalDate) {
   const cadence = reminder.cadence || "minutes";
   if (cadence === "daily") {
     if (!createdLocalDate || local.date < createdLocalDate || currentMinute !== targetMinute) return null;
-    return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":daily:" + local.date };
+    return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":rev:" + revision + ":daily:" + local.date };
   }
 
   const interval = cadence === "hourly" ? 60 : cadence === "minutes" ? Number(reminder.intervalMinutes) : 0;
@@ -508,7 +509,7 @@ function taskReminderOccurrence(task, local, createdLocalDate) {
   const elapsedSinceStart = 1440 - minutesUntilDue;
   if (elapsedSinceStart % interval !== 0) return null;
   const slot = Math.floor(elapsedSinceStart / interval);
-  return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":" + cadence + ":" + interval + ":" + slot };
+  return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":rev:" + revision + ":" + cadence + ":" + interval + ":" + slot };
 }
 
 function jalaliLeap(year) {
@@ -1167,7 +1168,8 @@ async function processUser(
 
       const eventKey =
         "routine:" + routine.id + ":" +
-        local.date + ":" + routine.time;
+        local.date + ":" + routine.time + ":rev:" +
+        (routine.modifiedAt || routine.createdAt || 0);
 
       try {
         const result = await sendOnce(
