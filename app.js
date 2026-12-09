@@ -2767,6 +2767,35 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     showToast(text('حذف شد.','Deleted.'));
   }
 
+  function offlineTaskReminderOccurrence(task, now) {
+    const reminder = task && task.reminder;
+    if (!reminder || reminder.enabled !== true || task.done || !task.date || !task.time) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(task.date)) || !/^\d{2}:\d{2}$/.test(String(task.time))) return null;
+    const currentDate = dateKey(now);
+    if (currentDate > task.date) return null;
+    const [year, month, day] = task.date.split('-').map(Number);
+    const [hour, minute] = task.time.split(':').map(Number);
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
+    const targetDay = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+    const currentDay = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const targetMinute = hour * 60 + minute;
+    const currentMinute = now.getHours() * 60 + now.getMinutes();
+    const cadence = reminder.cadence || 'minutes';
+    if (cadence === 'daily') {
+      const createdAt = task.createdAt ? new Date(task.createdAt) : now;
+      if (currentDate < dateKey(createdAt) || currentMinute !== targetMinute) return null;
+      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':daily:' + currentDate };
+    }
+    const interval = cadence === 'hourly' ? 60 : cadence === 'minutes' ? Number(reminder.intervalMinutes) : 0;
+    if (![5,10,15,30,45,60].includes(interval)) return null;
+    const minutesUntilDue = (targetDay - currentDay) * 1440 + targetMinute - currentMinute;
+    if (minutesUntilDue < 0 || minutesUntilDue > 1440) return null;
+    const elapsedSinceStart = 1440 - minutesUntilDue;
+    if (elapsedSinceStart % interval !== 0) return null;
+    const slot = Math.floor(elapsedSinceStart / interval);
+    return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':' + cadence + ':' + interval + ':' + slot };
+  }
+
   function toggleDone(id,done) {
     id = String(id);
     tasks = tasks.map(t=>String(t.id)===id?{...t,done,modifiedAt:Date.now()}:t);
@@ -3388,7 +3417,70 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       });
   }
 
-  // Reminder scheduling is handled exclusively by the server-side Cloudflare Worker.
+  // Server push handles background delivery while connected. This fallback
+  // covers offline reminders only while the A.U.R.A page remains open.
+  const OFFLINE_REMINDER_SEEN_KEY = 'aura_offline_reminder_deliveries_v1';
+  let lastOfflineReminderMinute = '';
+
+  function rememberOfflineReminder(key) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(OFFLINE_REMINDER_SEEN_KEY) || '{}');
+      const cutoff = Date.now() - 7 * 86400000;
+      for (const [savedKey, timestamp] of Object.entries(saved)) {
+        if (!Number.isFinite(Number(timestamp)) || Number(timestamp) < cutoff) delete saved[savedKey];
+      }
+      if (saved[key]) return false;
+      saved[key] = Date.now();
+      const entries = Object.entries(saved).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,250);
+      localStorage.setItem(OFFLINE_REMINDER_SEEN_KEY, JSON.stringify(Object.fromEntries(entries)));
+      return true;
+    } catch {
+      return true;
+    }
+  }
+
+  async function showOfflineTaskReminder(task, eventKey) {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.showNotification(
+        settings.language === 'fa' ? 'یادآوری کار در A.U.R.A' : 'A.U.R.A task reminder',
+        {
+          body: String(task.title || 'A.U.R.A'),
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          tag: eventKey,
+          renotify: false,
+          data: { url: './', reminderKey: eventKey }
+        }
+      );
+    } catch (error) {
+      console.warn('A.U.R.A offline reminder could not be displayed:', error);
+    }
+  }
+
+  setInterval(() => {
+    if (
+      navigator.onLine ||
+      !deviceNotificationsEnabled() ||
+      !('Notification' in window) ||
+      Notification.permission !== 'granted' ||
+      !('serviceWorker' in navigator)
+    ) return;
+
+    const now = new Date();
+    const minuteKey = dateKey(now) + ':' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    if (minuteKey === lastOfflineReminderMinute) return;
+    lastOfflineReminderMinute = minuteKey;
+
+    for (const task of tasks) {
+      const occurrence = offlineTaskReminderOccurrence(task, now);
+      if (occurrence && rememberOfflineReminder(occurrence.eventKey)) {
+        showOfflineTaskReminder(task, occurrence.eventKey);
+      }
+    }
+  }, 15000);
+
+  // Reminder scheduling is handled by the Cloudflare Worker while online.
 
   // Firebase Push can receive server-sent messages in the background.
   // Scheduled task delivery still needs a trusted server scheduler.
