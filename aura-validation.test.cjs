@@ -47,7 +47,7 @@ function loadAppCalendar() {
 
 const worker = loadWorker();
 
-test('JavaScript and release configuration are aligned to v49', () => {
+test('JavaScript and release configuration are aligned to v50', () => {
   for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
     assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
   }
@@ -58,7 +58,7 @@ test('JavaScript and release configuration are aligned to v49', () => {
   const sw = read('sw.js');
   assert.match(index, /styles\.css\?v=49/);
   assert.match(index, /app\.js\?v=49/);
-  assert.match(sw, /aura-cache-release-v49/);
+  assert.match(sw, /aura-cache-release-v50/);
   assert.match(sw, /\.\/styles\.css\?v=49/);
   assert.match(sw, /\.\/app\.js\?v=49/);
 });
