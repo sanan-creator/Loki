@@ -21,7 +21,7 @@ function loadWorker() {
     source + '\n;globalThis.__test = {' +
     'validTimeZone, resolveFallbackTimezone, resolveDeviceTimezone, isDue, jalaliParts,' +
     'jalaliMonthLength, routineMatches, taskReminderOccurrence, FcmSendError, sendPush, claimDelivery,' +
-    'DELIVERY_WINDOW_MINUTES, CLAIM_LEASE_MS,' +
+    'DELIVERY_WINDOW_MINUTES, CLAIM_LEASE_MS, taskReminderOccurrenceWithCatchUp, CATCH_UP_WINDOW_MINUTES,' +
     'setFetch: fn => { globalThis.fetch = fn; }};',
     context,
     { filename: 'notification-worker.js' }
@@ -298,36 +298,36 @@ test('per-task repeating reminder schedules daily, hourly, and selected minute i
   assert.equal(worker.taskReminderOccurrence({...task,reminder:{enabled:false,cadence:'daily'}},at('2026-12-08',9,0),'2026-12-07'),null);
 });
 
-test('Jarvis suggestions require explicit send and obsolete actions are absent', () => {
+test('Jarvis has no prepared suggestions and requires explicit confirmation before task creation', () => {
   const app=read('app.js'), index=read('index.html');
-  assert.match(app,/Prompt ready/);
-  assert.doesNotMatch(app,/\$\('#chatForm'\)\.requestSubmit\(\)/);
+  assert.doesNotMatch(app,/data-prompt|class="suggestions"/);
+  assert.match(app,/jarvisPendingAction/);
+  assert.match(app,/تأیید/);
+  assert.match(app,/لغو/);
+  assert.doesNotMatch(app,/tasks\.unshift\(\{[\s\S]{0,80}parsed\.title/);
   assert.doesNotMatch(app,/text\('ساخت روتین','Create routine'\)/);
   assert.doesNotMatch(index,/id="quickAdd"/);
   assert.match(index,/id="taskReminderEnabled"/);
   assert.match(index,/value="45">هر ۴۵ دقیقه/);
 });
 
+test('offline foreground reminder scheduler is completely absent', () => {
+  const source=read('app.js');
+  assert.doesNotMatch(source,/offlineTaskReminderOccurrence|rememberOfflineReminder|showOfflineTaskReminder|OFFLINE_REMINDER_SEEN_KEY/);
+  assert.doesNotMatch(source,/setInterval\([\s\S]{0,300}navigator\.onLine/);
+});
 
-test('offline foreground reminder fallback uses the same cadence and stops for completed tasks', () => {
-  const source = read('app.js');
-  const start = source.indexOf('  function offlineTaskReminderOccurrence(');
-  const end = source.indexOf('  function toggleDone(', start);
-  assert.ok(start >= 0 && end > start);
-  const context = { Date, Math, Number, String, Object, Array };
-  context.dateKey = date => {
-    const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
-    return y+'-'+m+'-'+d;
-  };
-  vm.createContext(context);
-  vm.runInContext(source.slice(start,end)+';globalThis.__test=offlineTaskReminderOccurrence;',context);
-  const occurrence = context.__test;
-  const task = {id:'offline-1',date:'2026-12-10',time:'09:00',createdAt:Date.UTC(2026,11,7,8),done:false,reminder:{enabled:true,cadence:'minutes',intervalMinutes:10}};
-  assert.ok(occurrence(task,new Date(2026,11,9,9,0)));
-  assert.equal(occurrence(task,new Date(2026,11,9,9,1)),null);
-  task.reminder={enabled:true,cadence:'daily'};
-  assert.ok(occurrence(task,new Date(2026,11,7,9,0)));
-  assert.equal(occurrence({...task,done:true},new Date(2026,11,7,9,0)),null);
+test('worker catches up only the newest missed task reminder within the bounded window', () => {
+  const task={id:'catch-up',date:'2026-12-10',time:'09:00',createdAt:Date.parse('2026-12-08T00:00:00Z'),done:false,reminder:{enabled:true,cadence:'minutes',intervalMinutes:5}};
+  const now=new Date('2026-12-09T05:37:00Z'); // 09:07 in Asia/Tehran
+  const createdLocalDate='2026-12-08';
+  const occurrence=worker.taskReminderOccurrenceWithCatchUp(task,now,'Asia/Tehran',createdLocalDate);
+  assert.ok(occurrence);
+  assert.equal(occurrence.ageMinutes,2);
+  assert.match(occurrence.eventKey,/:minutes:5:1$/);
+  assert.equal(worker.CATCH_UP_WINDOW_MINUTES,9);
+  const stale=worker.taskReminderOccurrenceWithCatchUp(task,new Date('2026-12-09T05:50:00Z'),'Asia/Tehran',createdLocalDate);
+  assert.equal(stale,null);
 });
 
 
