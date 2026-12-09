@@ -377,7 +377,7 @@ test('English UI localizes every static task and routine form control', () => {
 
 test('release workflow validates matching v50 app and stylesheet assets', () => {
   const workflow = read('.github/workflows/aura-notification-validation.yml');
-  assert.match(workflow, /app\\.js\\?v=50/);
-  assert.match(workflow, /styles\\.css\\?v=50/);
+  assert.ok(workflow.includes('app.js?v=50'));
+  assert.ok(workflow.includes('styles.css?v=50'));
   assert.doesNotMatch(workflow, /v=49/);
 });
