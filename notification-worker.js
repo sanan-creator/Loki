@@ -512,6 +512,21 @@ function taskReminderOccurrence(task, local, createdLocalDate) {
   return { eventKey: "task:" + task.id + ":" + task.date + ":" + task.time + ":rev:" + revision + ":" + cadence + ":" + interval + ":" + slot };
 }
 
+// Recover only recent missed occurrences after connectivity returns. The
+// scheduler selects the newest eligible occurrence, preventing a burst of
+// stale reminders while allowing a short reconnect grace period.
+const CATCH_UP_WINDOW_MINUTES = 9;
+
+function taskReminderOccurrenceWithCatchUp(task, now, timeZone, createdLocalDate) {
+  for (let ageMinutes = 0; ageMinutes <= CATCH_UP_WINDOW_MINUTES; ageMinutes++) {
+    const candidateTime = new Date(now.getTime() - ageMinutes * 60000);
+    const candidateLocal = localParts(candidateTime, timeZone);
+    const occurrence = taskReminderOccurrence(task, candidateLocal, createdLocalDate);
+    if (occurrence) return { ...occurrence, ageMinutes };
+  }
+  return null;
+}
+
 function jalaliLeap(year) {
   const breaks = [
     -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181,
@@ -894,7 +909,7 @@ async function sendPush(
           },
           webpush: {
             headers: {
-              TTL: "3600"
+              TTL: "600"
             }
           }
         }
@@ -1119,7 +1134,9 @@ async function processUser(
       if (!task || task.done) continue;
       const createdAt = task.createdAt ? new Date(task.createdAt) : now;
       const createdLocalDate = Number.isNaN(createdAt.getTime()) ? local.date : localParts(createdAt, effectiveTimezone).date;
-      const occurrence = taskReminderOccurrence(task, local, createdLocalDate);
+      const occurrence = taskReminderOccurrenceWithCatchUp(
+        task, now, effectiveTimezone, createdLocalDate
+      );
       if (!occurrence) continue;
 
       try {
