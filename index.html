@@ -13,7 +13,7 @@
   <link rel="icon" href="icon.svg?v=22" type="image/svg+xml">
   <link rel="icon" href="favicon-64.png?v=22" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=22">
-  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="styles.css?v=48">
 </head>
 <body>
   <script>
@@ -57,7 +57,7 @@
       <header class="topbar">
         <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div><div class="eyebrow" id="todayLabel">A.U.R.A / OVERVIEW</div><h1 id="pageTitle">داشبورد</h1></div>
-        <div class="top-actions"><span class="date-chip" id="headerDate"></span><button class="icon-btn" id="themeBtn" title="Theme">◐</button><button class="primary-btn" id="quickAdd">＋ <span data-i18n="newTask">کار جدید</span></button></div>
+        <div class="top-actions"><span class="date-chip" id="headerDate"></span><button class="icon-btn" id="themeBtn" title="Theme">◐</button></div>
       </header>
       <section id="page" class="page"></section>
       <footer><span>A.U.R.A</span><span data-i18n="footer">ساخته‌شده برای نظم بیشتر، قدم‌به‌قدم.</span><span class="version">V1.0 · LOCAL + CLOUD</span></footer>
@@ -74,9 +74,21 @@
         <div class="field"><label for="itemCategory" data-i18n="category">دسته‌بندی</label><select id="itemCategory"><option value="personal">شخصی</option><option value="study">درس</option><option value="work">کار</option><option value="health">سلامت</option></select></div>
         <div class="field" id="priorityField"><label for="itemPriority" data-i18n="priority">اولویت</label><select id="itemPriority"><option value="low">کم</option><option value="normal">معمولی</option><option value="urgent">ضروری</option></select></div>
       </div>
-      <div class="form-grid" id="taskFields">
-        <div class="field"><label for="itemDate" data-i18n="date">تاریخ (شمسی)</label><input id="itemDate" type="date"></div>
-        <div class="field"><label for="itemTime" data-i18n="time">ساعت</label><input id="itemTime" type="time"></div>
+      <div id="taskFields">
+        <div class="form-grid">
+          <div class="field"><label for="itemDate" data-i18n="date">تاریخ (شمسی)</label><input id="itemDate" type="date"></div>
+          <div class="field"><label for="itemTime" data-i18n="time">ساعت</label><input id="itemTime" type="time"></div>
+        </div>
+        <section class="task-reminder-panel">
+          <label class="check-row task-reminder-toggle"><input type="checkbox" id="taskReminderEnabled"><span>فعال‌سازی یادآوری تکرارشونده برای این تسک</span></label>
+          <div id="taskReminderOptions" class="hidden">
+            <div class="form-grid">
+              <div class="field"><label for="taskReminderFrequency">نوع یادآوری</label><select id="taskReminderFrequency"><option value="minutes">دقیقه‌ای</option><option value="hourly">ساعتی</option><option value="daily">روزانه</option></select></div>
+              <div class="field" id="taskReminderIntervalField"><label for="taskReminderInterval">فاصله تکرار</label><select id="taskReminderInterval"><option value="5">هر ۵ دقیقه</option><option value="10" selected>هر ۱۰ دقیقه</option><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="45">هر ۴۵ دقیقه</option></select></div>
+            </div>
+            <p class="task-reminder-hint">روزانه از روز ثبت تسک؛ دقیقه‌ای و ساعتی از ۲۴ ساعت قبل از موعد. با تکمیل تسک متوقف می‌شود.</p>
+          </div>
+        </section>
       </div>
       <div class="field hidden" id="routineFields">
         <div class="field">
@@ -135,6 +147,6 @@
       </div>
     </div>
   </dialog>
-  <script src="app.js?v=47"></script>
+  <script src="app.js?v=48"></script>
 </body>
 </html>
