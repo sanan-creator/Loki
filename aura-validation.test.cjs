@@ -329,3 +329,12 @@ test('offline foreground reminder fallback uses the same cadence and stops for c
   assert.ok(occurrence(task,new Date(2026,11,7,9,0)));
   assert.equal(occurrence({...task,done:true},new Date(2026,11,7,9,0)),null);
 });
+
+
+test('tasks without repeating reminders retain their original one-time due alert', () => {
+  const task = {id:'legacy-task',date:'2026-12-10',time:'09:00',done:false};
+  const local = {date:'2026-12-10',year:2026,month:12,day:10,hour:'09',minute:'02'};
+  const occurrence = worker.taskReminderOccurrence(task,local,'2026-12-09');
+  assert.equal(occurrence.eventKey,'task:legacy-task:2026-12-10:09:00:due');
+  assert.equal(worker.taskReminderOccurrence(task,{...local,minute:'10'},'2026-12-09'),null);
+});
