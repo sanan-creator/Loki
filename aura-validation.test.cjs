@@ -56,11 +56,11 @@ test('JavaScript and release configuration are aligned to v50', () => {
   }
   const index = read('index.html');
   const sw = read('sw.js');
-  assert.match(index, /styles\.css\?v=49/);
-  assert.match(index, /app\.js\?v=49/);
+  assert.match(index, /styles\.css\?v=50/);
+  assert.match(index, /app\.js\?v=50/);
   assert.match(sw, /aura-cache-release-v50/);
-  assert.match(sw, /\.\/styles\.css\?v=49/);
-  assert.match(sw, /\.\/app\.js\?v=49/);
+  assert.match(sw, /\.\/styles\.css\?v=50/);
+  assert.match(sw, /\.\/app\.js\?v=50/);
 });
 
 test('all five required themes and monthly modes remain available', () => {
