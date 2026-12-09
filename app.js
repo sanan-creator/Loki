@@ -42,7 +42,51 @@
       repeat:'تکرار',
       confirmCompletion:'برای این روتین تأیید انجام‌شدن هم داشته باش',
       cancel:'انصراف',
-      save:'ذخیره'
+      save:'ذخیره',
+       taskTitlePlaceholder:'مثلاً مطالعه فصل اول',
+       taskNotesPlaceholder:'جزئیات بیشتر...',
+       categoryPersonal:'شخصی',
+       categoryStudy:'درس',
+       categoryWork:'کار',
+       categoryHealth:'سلامت',
+       priorityLow:'کم',
+       priorityNormal:'معمولی',
+       priorityUrgent:'ضروری',
+       taskReminderEnable:'فعال‌سازی یادآوری تکرارشونده برای این تسک',
+       reminderType:'نوع یادآوری',
+       reminderMinutes:'دقیقه‌ای',
+       reminderHourly:'ساعتی',
+       reminderDaily:'روزانه',
+       reminderInterval:'فاصله تکرار',
+       every5:'هر ۵ دقیقه',
+       every10:'هر ۱۰ دقیقه',
+       every15:'هر ۱۵ دقیقه',
+       every30:'هر ۳۰ دقیقه',
+       every45:'هر ۴۵ دقیقه',
+       reminderHint:'روزانه از روز ثبت تسک؛ دقیقه‌ای و ساعتی از ۲۴ ساعت قبل از موعد. با تکمیل تسک متوقف می‌شود.',
+       routineTimeLabel:'ساعت بررسی / یادآوری',
+       repeatDaily:'هر روز',
+       repeatWeekly:'هفتگی (انتخاب یک یا چند روز)',
+       repeatMonthly:'ماهانه',
+       weekdaysLabel:'روزهای هفته',
+       weekdaySat:'ش',
+       weekdaySun:'ی',
+       weekdayMon:'د',
+       weekdayTue:'س',
+       weekdayWed:'چ',
+       weekdayThu:'پ',
+       weekdayFri:'ج',
+       monthlySchedule:'زمان‌بندی ماهانه',
+       specificDay:'روز مشخص',
+       firstDay:'اول هر ماه',
+       lastDay:'آخر هر ماه',
+       monthDayLabel:'روز ماه شمسی (۱ تا ۳۱)',
+       taskDetailsTitle:'جزئیات کار',
+       description:'توضیحات',
+       close:'بستن',
+       editTask:'ویرایش کار',
+       menu:'منو',
+       backToApp:'بازگشت به برنامه'
     },
     en: {
       personalAssistant:'Your personal assistant',
@@ -69,7 +113,51 @@
       repeat:'Repeat',
       confirmCompletion:'Allow completion confirmation for this routine',
       cancel:'Cancel',
-      save:'Save'
+      save:'Save',
+       taskTitlePlaceholder:'e.g. Read chapter one',
+       taskNotesPlaceholder:'Add more details...',
+       categoryPersonal:'Personal',
+       categoryStudy:'Study',
+       categoryWork:'Work',
+       categoryHealth:'Health',
+       priorityLow:'Low',
+       priorityNormal:'Normal',
+       priorityUrgent:'Urgent',
+       taskReminderEnable:'Enable repeating reminders for this task',
+       reminderType:'Reminder type',
+       reminderMinutes:'Every few minutes',
+       reminderHourly:'Hourly',
+       reminderDaily:'Daily',
+       reminderInterval:'Repeat interval',
+       every5:'Every 5 minutes',
+       every10:'Every 10 minutes',
+       every15:'Every 15 minutes',
+       every30:'Every 30 minutes',
+       every45:'Every 45 minutes',
+       reminderHint:'Daily reminders start on the task creation date; minute and hourly reminders start 24 hours before the due time. Reminders stop when the task is completed.',
+       routineTimeLabel:'Check / reminder time',
+       repeatDaily:'Every day',
+       repeatWeekly:'Weekly (choose one or more days)',
+       repeatMonthly:'Monthly',
+       weekdaysLabel:'Days of the week',
+       weekdaySat:'Sat',
+       weekdaySun:'Sun',
+       weekdayMon:'Mon',
+       weekdayTue:'Tue',
+       weekdayWed:'Wed',
+       weekdayThu:'Thu',
+       weekdayFri:'Fri',
+       monthlySchedule:'Monthly schedule',
+       specificDay:'Specific day',
+       firstDay:'First day of each month',
+       lastDay:'Last day of each month',
+       monthDayLabel:'Persian day of month (1–31)',
+       taskDetailsTitle:'Task details',
+       description:'Description',
+       close:'Close',
+       editTask:'Edit task',
+       menu:'Menu',
+       backToApp:'Back to app'
     }
   };
 
@@ -807,12 +895,21 @@
     document.documentElement.dir =
       settings.language==='fa'?'rtl':'ltr';
 
-    $$('[data-i18n]').forEach(el=>{
-      const k = el.dataset.i18n;
-
-      if (labels[settings.language][k]) {
-        el.textContent = labels[settings.language][k];
-      }
+    $('[data-i18n]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18n];
+      if (value !== undefined) el.textContent = value;
+    });
+    $('[data-i18n-placeholder]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18nPlaceholder];
+      if (value !== undefined) el.setAttribute('placeholder', value);
+    });
+    $('[data-i18n-title]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18nTitle];
+      if (value !== undefined) el.setAttribute('title', value);
+    });
+    $('[data-i18n-aria-label]').forEach(el=>{
+      const value = labels[settings.language][el.dataset.i18nAriaLabel];
+      if (value !== undefined) el.setAttribute('aria-label', value);
     });
 
     $('#headerDate').textContent = jalaliLabel(new Date());
