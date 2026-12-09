@@ -2768,8 +2768,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   }
 
   function offlineTaskReminderOccurrence(task, now) {
-    const reminder = task && task.reminder;
-    if (!reminder || reminder.enabled !== true || task.done || !task.date || !task.time) return null;
+    if (!task || task.done || !task.date || !task.time) return null;
+    const reminder = task.reminder;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(task.date)) || !/^\d{2}:\d{2}$/.test(String(task.time))) return null;
     const currentDate = dateKey(now);
     if (currentDate > task.date) return null;
@@ -2780,6 +2780,10 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     const currentDay = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
     const targetMinute = hour * 60 + minute;
     const currentMinute = now.getHours() * 60 + now.getMinutes();
+    if (!reminder || reminder.enabled !== true) {
+      if (currentDate !== task.date || currentMinute !== targetMinute) return null;
+      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':due' };
+    }
     const cadence = reminder.cadence || 'minutes';
     if (cadence === 'daily') {
       const createdAt = task.createdAt ? new Date(task.createdAt) : now;
