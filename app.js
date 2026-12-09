@@ -2770,6 +2770,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   function offlineTaskReminderOccurrence(task, now) {
     if (!task || task.done || !task.date || !task.time) return null;
     const reminder = task.reminder;
+    const revision = task.modifiedAt || task.createdAt || 0;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(task.date)) || !/^\d{2}:\d{2}$/.test(String(task.time))) return null;
     const currentDate = dateKey(now);
     if (currentDate > task.date) return null;
@@ -2782,13 +2783,13 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     const currentMinute = now.getHours() * 60 + now.getMinutes();
     if (!reminder || reminder.enabled !== true) {
       if (currentDate !== task.date || currentMinute !== targetMinute) return null;
-      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':due' };
+      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':rev:' + revision + ':due' };
     }
     const cadence = reminder.cadence || 'minutes';
     if (cadence === 'daily') {
       const createdAt = task.createdAt ? new Date(task.createdAt) : now;
       if (currentDate < dateKey(createdAt) || currentMinute !== targetMinute) return null;
-      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':daily:' + currentDate };
+      return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':rev:' + revision + ':daily:' + currentDate };
     }
     const interval = cadence === 'hourly' ? 60 : cadence === 'minutes' ? Number(reminder.intervalMinutes) : 0;
     if (![5,10,15,30,45,60].includes(interval)) return null;
@@ -2797,7 +2798,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     const elapsedSinceStart = 1440 - minutesUntilDue;
     if (elapsedSinceStart % interval !== 0) return null;
     const slot = Math.floor(elapsedSinceStart / interval);
-    return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':' + cadence + ':' + interval + ':' + slot };
+    return { eventKey: 'task:' + task.id + ':' + task.date + ':' + task.time + ':rev:' + revision + ':' + cadence + ':' + interval + ':' + slot };
   }
 
   function toggleDone(id,done) {
