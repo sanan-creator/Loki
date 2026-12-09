@@ -55,7 +55,7 @@
     </aside>
     <main class="main">
       <header class="topbar">
-        <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+        <button class="icon-btn mobile-menu" id="menuBtn" data-i18n-aria-label="menu" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div><div class="eyebrow" id="todayLabel">A.U.R.A / OVERVIEW</div><h1 id="pageTitle">داشبورد</h1></div>
         <div class="top-actions"><span class="date-chip" id="headerDate"></span><button class="icon-btn" id="themeBtn" title="Theme">◐</button></div>
       </header>
@@ -68,11 +68,11 @@
     <form id="itemForm" method="dialog">
       <div class="modal-head"><div><span class="eyebrow" id="modalEyebrow">A.U.R.A / NEW</span><h2 id="modalTitle">کار جدید</h2></div><button type="button" class="icon-btn" id="closeModal">✕</button></div>
       <input type="hidden" id="itemId">
-      <div class="field"><label for="itemTitle" data-i18n="title">عنوان</label><input id="itemTitle" required maxlength="90" placeholder="مثلاً مطالعه فصل اول"></div>
-      <div class="field"><label for="itemNotes" data-i18n="notes">توضیحات</label><textarea id="itemNotes" rows="2" placeholder="جزئیات بیشتر..."></textarea></div>
+      <div class="field"><label for="itemTitle" data-i18n="title">عنوان</label><input id="itemTitle" required maxlength="90" data-i18n-placeholder="taskTitlePlaceholder" placeholder="مثلاً مطالعه فصل اول"></div>
+      <div class="field"><label for="itemNotes" data-i18n="notes">توضیحات</label><textarea id="itemNotes" rows="2" data-i18n-placeholder="taskNotesPlaceholder" placeholder="جزئیات بیشتر..."></textarea></div>
       <div class="form-grid">
-        <div class="field"><label for="itemCategory" data-i18n="category">دسته‌بندی</label><select id="itemCategory"><option value="personal">شخصی</option><option value="study">درس</option><option value="work">کار</option><option value="health">سلامت</option></select></div>
-        <div class="field" id="priorityField"><label for="itemPriority" data-i18n="priority">اولویت</label><select id="itemPriority"><option value="low">کم</option><option value="normal">معمولی</option><option value="urgent">ضروری</option></select></div>
+        <div class="field"><label for="itemCategory" data-i18n="category">دسته‌بندی</label><select id="itemCategory"><option value="personal" data-i18n="categoryPersonal">شخصی</option><option value="study" data-i18n="categoryStudy">درس</option><option value="work" data-i18n="categoryWork">کار</option><option value="health" data-i18n="categoryHealth">سلامت</option></select></div>
+        <div class="field" id="priorityField"><label for="itemPriority" data-i18n="priority">اولویت</label><select id="itemPriority"><option value="low" data-i18n="priorityLow">کم</option><option value="normal" data-i18n="priorityNormal">معمولی</option><option value="urgent" data-i18n="priorityUrgent">ضروری</option></select></div>
       </div>
       <div id="taskFields">
         <div class="form-grid">
@@ -84,40 +84,40 @@
           <span data-i18n="noDate">بدون تاریخ</span>
         </label>
         <section class="task-reminder-panel">
-          <label class="check-row task-reminder-toggle"><input type="checkbox" id="taskReminderEnabled"><span>فعال‌سازی یادآوری تکرارشونده برای این تسک</span></label>
+          <label class="check-row task-reminder-toggle"><input type="checkbox" id="taskReminderEnabled"><span data-i18n="taskReminderEnable">فعال‌سازی یادآوری تکرارشونده برای این تسک</span></label>
           <div id="taskReminderOptions" class="hidden">
             <div class="form-grid">
-              <div class="field"><label for="taskReminderFrequency">نوع یادآوری</label><select id="taskReminderFrequency"><option value="minutes">دقیقه‌ای</option><option value="hourly">ساعتی</option><option value="daily">روزانه</option></select></div>
-              <div class="field" id="taskReminderIntervalField"><label for="taskReminderInterval">فاصله تکرار</label><select id="taskReminderInterval"><option value="5">هر ۵ دقیقه</option><option value="10" selected>هر ۱۰ دقیقه</option><option value="15">هر ۱۵ دقیقه</option><option value="30">هر ۳۰ دقیقه</option><option value="45">هر ۴۵ دقیقه</option></select></div>
+              <div class="field"><label for="taskReminderFrequency" data-i18n="reminderType">نوع یادآوری</label><select id="taskReminderFrequency"><option value="minutes" data-i18n="reminderMinutes">دقیقه‌ای</option><option value="hourly" data-i18n="reminderHourly">ساعتی</option><option value="daily" data-i18n="reminderDaily">روزانه</option></select></div>
+              <div class="field" id="taskReminderIntervalField"><label for="taskReminderInterval" data-i18n="reminderInterval">فاصله تکرار</label><select id="taskReminderInterval"><option value="5" data-i18n="every5">هر ۵ دقیقه</option><option value="10" selected data-i18n="every10">هر ۱۰ دقیقه</option><option value="15" data-i18n="every15">هر ۱۵ دقیقه</option><option value="30" data-i18n="every30">هر ۳۰ دقیقه</option><option value="45" data-i18n="every45">هر ۴۵ دقیقه</option></select></div>
             </div>
-            <p class="task-reminder-hint">روزانه از روز ثبت تسک؛ دقیقه‌ای و ساعتی از ۲۴ ساعت قبل از موعد. با تکمیل تسک متوقف می‌شود.</p>
+            <p class="task-reminder-hint" data-i18n="reminderHint">روزانه از روز ثبت تسک؛ دقیقه‌ای و ساعتی از ۲۴ ساعت قبل از موعد. با تکمیل تسک متوقف می‌شود.</p>
           </div>
         </section>
       </div>
       <div class="field hidden" id="routineFields">
         <div class="field">
-          <label for="routineTime" data-i18n="time">ساعت بررسی / یادآوری</label>
+          <label for="routineTime" data-i18n="routineTimeLabel">ساعت بررسی / یادآوری</label>
           <input id="routineTime" type="time" value="09:00">
         </div>
         <label data-i18n="repeat">تکرار</label>
-        <select id="routineRepeat"><option value="daily">هر روز</option><option value="weekly">هفتگی (انتخاب یک یا چند روز)</option><option value="monthly">ماهانه</option></select>
+        <select id="routineRepeat"><option value="daily" data-i18n="repeatDaily">هر روز</option><option value="weekly" data-i18n="repeatWeekly">هفتگی (انتخاب یک یا چند روز)</option><option value="monthly" data-i18n="repeatMonthly">ماهانه</option></select>
         <div class="field hidden" id="weeklyFields">
-          <label>روزهای هفته</label>
+          <label data-i18n="weekdaysLabel">روزهای هفته</label>
           <div class="weekday-picks" id="weekdayPicks">
-            <label><input type="checkbox" value="6"> ش</label><label><input type="checkbox" value="0"> ی</label><label><input type="checkbox" value="1"> د</label><label><input type="checkbox" value="2"> س</label><label><input type="checkbox" value="3"> چ</label><label><input type="checkbox" value="4"> پ</label><label><input type="checkbox" value="5"> ج</label>
+            <label><input type="checkbox" value="6"><span data-i18n="weekdaySat">ش</span></label><label><input type="checkbox" value="0"><span data-i18n="weekdaySun">ی</span></label><label><input type="checkbox" value="1"><span data-i18n="weekdayMon">د</span></label><label><input type="checkbox" value="2"><span data-i18n="weekdayTue">س</span></label><label><input type="checkbox" value="3"><span data-i18n="weekdayWed">چ</span></label><label><input type="checkbox" value="4"><span data-i18n="weekdayThu">پ</span></label><label><input type="checkbox" value="5"><span data-i18n="weekdayFri">ج</span></label>
           </div>
         </div>
         <div class="form-grid hidden" id="monthlyFields">
           <div class="field">
-            <label for="routineMonthlyMode">زمان‌بندی ماهانه</label>
+            <label for="routineMonthlyMode" data-i18n="monthlySchedule">زمان‌بندی ماهانه</label>
             <select id="routineMonthlyMode">
-              <option value="specificDay">روز مشخص</option>
-              <option value="firstDay">اول هر ماه</option>
-              <option value="lastDay">آخر هر ماه</option>
+              <option value="specificDay" data-i18n="specificDay">روز مشخص</option>
+              <option value="firstDay" data-i18n="firstDay">اول هر ماه</option>
+              <option value="lastDay" data-i18n="lastDay">آخر هر ماه</option>
             </select>
           </div>
           <div class="field" id="routineMonthDayField">
-            <label for="routineMonthDay">روز ماه شمسی (۱ تا ۳۱)</label>
+            <label for="routineMonthDay" data-i18n="monthDayLabel">روز ماه شمسی (۱ تا ۳۱)</label>
             <input id="routineMonthDay" type="number" min="1" max="31" step="1" value="1" inputmode="numeric">
           </div>
         </div>
@@ -131,7 +131,7 @@
       <div class="modal-head">
         <div>
           <span class="eyebrow">A.U.R.A / TASK DETAILS</span>
-          <h2 id="taskDetailTitle">جزئیات کار</h2>
+          <h2 id="taskDetailTitle" data-i18n="taskDetailsTitle">جزئیات کار</h2>
         </div>
         <button type="button" class="icon-btn" data-close-task-details aria-label="Close">✕</button>
       </div>
@@ -142,12 +142,12 @@
         <span id="taskDetailTime"></span>
       </div>
       <section class="task-description">
-        <h3 id="taskDetailDescriptionLabel">توضیحات</h3>
+        <h3 id="taskDetailDescriptionLabel" data-i18n="description">توضیحات</h3>
         <p id="taskDetailNotes"></p>
       </section>
       <div class="modal-actions">
-        <button type="button" class="secondary-btn" data-close-task-details id="taskDetailCloseLabel">بستن</button>
-        <button type="button" class="primary-btn" id="taskDetailEdit" data-edit-task="">ویرایش کار</button>
+        <button type="button" class="secondary-btn" data-close-task-details id="taskDetailCloseLabel" data-i18n="close">بستن</button>
+        <button type="button" class="primary-btn" id="taskDetailEdit" data-edit-task="" data-i18n="editTask">ویرایش کار</button>
       </div>
     </div>
   </dialog>
