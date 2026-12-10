@@ -895,7 +895,7 @@
     document.documentElement.dir =
       settings.language==='fa'?'rtl':'ltr';
 
-    $('[data-i18n]').forEach(el=>{
+    $$('[data-i18n]').forEach(el=>{
       const value = labels[settings.language][el.dataset.i18n];
       if (value !== undefined) el.textContent = value;
     });
