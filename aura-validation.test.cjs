@@ -112,7 +112,7 @@ test('timezone fallback uses workspace first and only one agreed valid sibling z
   assert.equal(worker.resolveDeviceTimezone(undefined, undefined, ['Asia/Tehran', 'Europe/London']), null);
 });
 
-test('delivery lease expires before the nine-minute due window closes', () => {
+test('delivery lease expires before the nine-minute one-time due window closes', () => {
   assert.equal(worker.DELIVERY_WINDOW_MINUTES, 9);
   assert.ok(worker.CLAIM_LEASE_MS < worker.DELIVERY_WINDOW_MINUTES * 60 * 1000);
   assert.equal(worker.CLAIM_LEASE_MS, 3 * 60 * 1000);
