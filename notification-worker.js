@@ -515,7 +515,7 @@ function taskReminderOccurrence(task, local, createdLocalDate) {
 // Recover only recent missed occurrences after connectivity returns. The
 // scheduler selects the newest eligible occurrence, preventing a burst of
 // stale reminders while allowing a short reconnect grace period.
-const CATCH_UP_WINDOW_MINUTES = 9;
+const CATCH_UP_WINDOW_MINUTES = 15;
 
 function taskReminderOccurrenceWithCatchUp(task, now, timeZone, createdLocalDate) {
   for (let ageMinutes = 0; ageMinutes <= CATCH_UP_WINDOW_MINUTES; ageMinutes++) {
@@ -1134,10 +1134,15 @@ async function processUser(
       if (!task || task.done) continue;
       const createdAt = task.createdAt ? new Date(task.createdAt) : now;
       const createdLocalDate = Number.isNaN(createdAt.getTime()) ? local.date : localParts(createdAt, effectiveTimezone).date;
+      stats.tasksChecked++;
       const occurrence = taskReminderOccurrenceWithCatchUp(
         task, now, effectiveTimezone, createdLocalDate
       );
-      if (!occurrence) continue;
+      if (!occurrence) {
+        stats.taskOccurrencesNotEligible++;
+        continue;
+      }
+      stats.taskOccurrencesFound++;
 
       try {
         const result = await sendOnce(
@@ -1269,6 +1274,9 @@ async function runScheduler(env) {
     devicesWithValidTimezone: 0,
     usersWithValidSiblingTimezone: 0,
     usersWithoutWorkspace: 0,
+    tasksChecked: 0,
+    taskOccurrencesFound: 0,
+    taskOccurrencesNotEligible: 0,
     errors: 0
   };
 

@@ -47,7 +47,7 @@ function loadAppCalendar() {
 
 const worker = loadWorker();
 
-test('JavaScript and release configuration are aligned to v50', () => {
+test('JavaScript and release configuration are aligned to v51', () => {
   for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
     assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
   }
@@ -56,11 +56,11 @@ test('JavaScript and release configuration are aligned to v50', () => {
   }
   const index = read('index.html');
   const sw = read('sw.js');
-  assert.match(index, /styles\.css\?v=50/);
-  assert.match(index, /app\.js\?v=50/);
-  assert.match(sw, /aura-cache-release-v50/);
-  assert.match(sw, /\.\/styles\.css\?v=50/);
-  assert.match(sw, /\.\/app\.js\?v=50/);
+  assert.match(index, /styles\.css\?v=51/);
+  assert.match(index, /app\.js\?v=51/);
+  assert.match(sw, /aura-cache-release-v51/);
+  assert.match(sw, /\.\/styles\.css\?v=51/);
+  assert.match(sw, /\.\/app\.js\?v=51/);
 });
 
 test('all five required themes and monthly modes remain available', () => {
@@ -112,7 +112,7 @@ test('timezone fallback uses workspace first and only one agreed valid sibling z
   assert.equal(worker.resolveDeviceTimezone(undefined, undefined, ['Asia/Tehran', 'Europe/London']), null);
 });
 
-test('delivery lease expires before the nine-minute due window closes', () => {
+test('delivery lease expires before the nine-minute one-time due window closes', () => {
   assert.equal(worker.DELIVERY_WINDOW_MINUTES, 9);
   assert.ok(worker.CLAIM_LEASE_MS < worker.DELIVERY_WINDOW_MINUTES * 60 * 1000);
   assert.equal(worker.CLAIM_LEASE_MS, 3 * 60 * 1000);
@@ -325,7 +325,7 @@ test('worker catches up only the newest missed task reminder within the bounded 
   assert.ok(occurrence);
   assert.equal(occurrence.ageMinutes,2);
   assert.match(occurrence.eventKey,/:minutes:5:1$/);
-  assert.equal(worker.CATCH_UP_WINDOW_MINUTES,9);
+  assert.equal(worker.CATCH_UP_WINDOW_MINUTES,15);
   const stale=worker.taskReminderOccurrenceWithCatchUp(task,new Date('2026-12-10T05:50:00Z'),'Asia/Tehran',createdLocalDate);
   assert.equal(stale,null);
 });
@@ -375,9 +375,9 @@ test('English UI localizes every static task and routine form control', () => {
   assert.match(app, /data-i18n-aria-label/);
 });
 
-test('release workflow validates matching v50 app and stylesheet assets', () => {
+test('release workflow validates matching v51 app and stylesheet assets', () => {
   const workflow = read('.github/workflows/aura-notification-validation.yml');
-  assert.ok(workflow.includes('app.js?v=50'));
-  assert.ok(workflow.includes('styles.css?v=50'));
+  assert.ok(workflow.includes('app.js?v=51'));
+  assert.ok(workflow.includes('styles.css?v=51'));
   assert.doesNotMatch(workflow, /v=49/);
 });
