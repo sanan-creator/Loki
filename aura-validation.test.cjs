@@ -56,11 +56,11 @@ test('JavaScript and release configuration are aligned to v51', () => {
   }
   const index = read('index.html');
   const sw = read('sw.js');
-  assert.match(index, /styles\.css\?v=50/);
-  assert.match(index, /app\.js\?v=50/);
+  assert.match(index, /styles\.css\?v=51/);
+  assert.match(index, /app\.js\?v=51/);
   assert.match(sw, /aura-cache-release-v51/);
-  assert.match(sw, /\.\/styles\.css\?v=50/);
-  assert.match(sw, /\.\/app\.js\?v=50/);
+  assert.match(sw, /\.\/styles\.css\?v=51/);
+  assert.match(sw, /\.\/app\.js\?v=51/);
 });
 
 test('all five required themes and monthly modes remain available', () => {
@@ -377,7 +377,7 @@ test('English UI localizes every static task and routine form control', () => {
 
 test('release workflow validates matching v51 app and stylesheet assets', () => {
   const workflow = read('.github/workflows/aura-notification-validation.yml');
-  assert.ok(workflow.includes('app.js?v=50'));
-  assert.ok(workflow.includes('styles.css?v=50'));
+  assert.ok(workflow.includes('app.js?v=51'));
+  assert.ok(workflow.includes('styles.css?v=51'));
   assert.doesNotMatch(workflow, /v=49/);
 });
