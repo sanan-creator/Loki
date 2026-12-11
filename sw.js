@@ -118,7 +118,7 @@ const CACHE_NAME = 'aura-cache-release-v51';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=50',
+  './styles.css?v=51',
   './app.js?v=51',
   './manifest.webmanifest'
 ];
