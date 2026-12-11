@@ -52,18 +52,6 @@
        priorityLow:'کم',
        priorityNormal:'معمولی',
        priorityUrgent:'ضروری',
-       taskReminderEnable:'فعال‌سازی یادآوری تکرارشونده برای این تسک',
-       reminderType:'نوع یادآوری',
-       reminderMinutes:'دقیقه‌ای',
-       reminderHourly:'ساعتی',
-       reminderDaily:'روزانه',
-       reminderInterval:'فاصله تکرار',
-       every5:'هر ۵ دقیقه',
-       every10:'هر ۱۰ دقیقه',
-       every15:'هر ۱۵ دقیقه',
-       every30:'هر ۳۰ دقیقه',
-       every45:'هر ۴۵ دقیقه',
-       reminderHint:'روزانه از روز ثبت تسک؛ دقیقه‌ای و ساعتی از ۲۴ ساعت قبل از موعد. با تکمیل تسک متوقف می‌شود.',
        routineTimeLabel:'ساعت بررسی / یادآوری',
        repeatDaily:'هر روز',
        repeatWeekly:'هفتگی (انتخاب یک یا چند روز)',
@@ -123,18 +111,6 @@
        priorityLow:'Low',
        priorityNormal:'Normal',
        priorityUrgent:'Urgent',
-       taskReminderEnable:'Enable repeating reminders for this task',
-       reminderType:'Reminder type',
-       reminderMinutes:'Every few minutes',
-       reminderHourly:'Hourly',
-       reminderDaily:'Daily',
-       reminderInterval:'Repeat interval',
-       every5:'Every 5 minutes',
-       every10:'Every 10 minutes',
-       every15:'Every 15 minutes',
-       every30:'Every 30 minutes',
-       every45:'Every 45 minutes',
-       reminderHint:'Daily reminders start on the task creation date; minute and hourly reminders start 24 hours before the due time. Reminders stop when the task is completed.',
        routineTimeLabel:'Check / reminder time',
        repeatDaily:'Every day',
        repeatWeekly:'Weekly (choose one or more days)',
@@ -2596,15 +2572,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#taskDetailDialog').showModal();
   }
 
-  function syncTaskReminderFields() {
-    const enabled = $('#taskReminderEnabled')?.checked === true;
-    const options = $('#taskReminderOptions');
-    if (options) options.classList.toggle('hidden', !enabled);
-    const frequency = $('#taskReminderFrequency')?.value || 'minutes';
-    const intervalField = $('#taskReminderIntervalField');
-    if (intervalField) intervalField.classList.toggle('hidden', !enabled || frequency !== 'minutes');
-  }
-
   function syncMonthlyModeFields() {
     const modeField = $('#routineMonthlyMode');
     if (!modeField) return;
@@ -2648,12 +2615,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     $('#jalaliDatePicker').classList.toggle('hidden', !initialTaskDate);
 
     $('#itemTime').value = item?.time||'';
-
-    const savedReminder = item?.reminder && typeof item.reminder === 'object' ? item.reminder : {};
-    $('#taskReminderEnabled').checked = savedReminder.enabled === true;
-    $('#taskReminderFrequency').value = ['minutes','hourly','daily'].includes(savedReminder.cadence) ? savedReminder.cadence : 'minutes';
-    $('#taskReminderInterval').value = [5,10,15,30,45].includes(Number(savedReminder.intervalMinutes)) ? String(Number(savedReminder.intervalMinutes)) : '10';
-    syncTaskReminderFields();
 
     $('#taskFields').classList.toggle('hidden',isRoutine);
     $('#priorityField').classList.toggle('hidden',isRoutine);
@@ -2706,17 +2667,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     if (kind==='task') {
       $('#jalaliDatePicker')?._sync?.();
 
-      const reminderEnabled = $('#taskReminderEnabled').checked;
-      const reminder = {
-        enabled: reminderEnabled,
-        cadence: $('#taskReminderFrequency').value,
-        intervalMinutes: Number($('#taskReminderInterval').value)
-      };
-      if (reminderEnabled && (!$('#itemDate').value || !$('#itemTime').value)) {
-        showToast(text('برای یادآوری تکرارشونده، تاریخ و ساعت تسک را مشخص کن.','Set both a date and time to enable repeating reminders.'));
-        return;
-      }
-
       const obj = {
         id:id||uid(),
         title,
@@ -2725,7 +2675,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         priority:$('#itemPriority').value,
         date:$('#itemDate').value,
         time:$('#itemTime').value,
-        reminder,
         done:id
           ?(tasks.find(t=>String(t.id)===String(id))?.done||false)
           :false,
@@ -3163,7 +3112,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       $('#monthlyFields').classList.toggle('hidden',e.target.value!=='monthly');
     }
     if (e.target.id==='routineMonthlyMode') syncMonthlyModeFields();
-    if (e.target.id==='taskReminderEnabled' || e.target.id==='taskReminderFrequency') syncTaskReminderFields();
   });
 
   document.addEventListener('input',e=>{
