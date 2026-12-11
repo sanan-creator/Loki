@@ -686,7 +686,8 @@ async function claimDelivery(
     };
   } catch (error) {
     if (
-      !/ALREADY_EXISTS|already exists|409/\n        .test(error.message)
+      !/ALREADY_EXISTS|already exists|409/
+        .test(error.message)
     ) {
       throw error;
     }
