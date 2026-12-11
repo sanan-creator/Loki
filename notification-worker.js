@@ -1139,7 +1139,7 @@ async function processUser(
         task, now, effectiveTimezone, createdLocalDate
       );
       if (!occurrence) {
-        stats.taskOccurrencesMissed++;
+        stats.taskOccurrencesNotEligible++;
         continue;
       }
       stats.taskOccurrencesFound++;
@@ -1276,7 +1276,7 @@ async function runScheduler(env) {
     usersWithoutWorkspace: 0,
     tasksChecked: 0,
     taskOccurrencesFound: 0,
-    taskOccurrencesMissed: 0,
+    taskOccurrencesNotEligible: 0,
     errors: 0
   };
 
