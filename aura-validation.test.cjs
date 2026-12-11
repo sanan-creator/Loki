@@ -47,7 +47,7 @@ function loadAppCalendar() {
 
 const worker = loadWorker();
 
-test('JavaScript and release configuration are aligned to v50', () => {
+test('JavaScript and release configuration are aligned to v51', () => {
   for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
     assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
   }
@@ -58,7 +58,7 @@ test('JavaScript and release configuration are aligned to v50', () => {
   const sw = read('sw.js');
   assert.match(index, /styles\.css\?v=50/);
   assert.match(index, /app\.js\?v=50/);
-  assert.match(sw, /aura-cache-release-v50/);
+  assert.match(sw, /aura-cache-release-v51/);
   assert.match(sw, /\.\/styles\.css\?v=50/);
   assert.match(sw, /\.\/app\.js\?v=50/);
 });
@@ -325,7 +325,7 @@ test('worker catches up only the newest missed task reminder within the bounded 
   assert.ok(occurrence);
   assert.equal(occurrence.ageMinutes,2);
   assert.match(occurrence.eventKey,/:minutes:5:1$/);
-  assert.equal(worker.CATCH_UP_WINDOW_MINUTES,9);
+  assert.equal(worker.CATCH_UP_WINDOW_MINUTES,15);
   const stale=worker.taskReminderOccurrenceWithCatchUp(task,new Date('2026-12-10T05:50:00Z'),'Asia/Tehran',createdLocalDate);
   assert.equal(stale,null);
 });
@@ -375,7 +375,7 @@ test('English UI localizes every static task and routine form control', () => {
   assert.match(app, /data-i18n-aria-label/);
 });
 
-test('release workflow validates matching v50 app and stylesheet assets', () => {
+test('release workflow validates matching v51 app and stylesheet assets', () => {
   const workflow = read('.github/workflows/aura-notification-validation.yml');
   assert.ok(workflow.includes('app.js?v=50'));
   assert.ok(workflow.includes('styles.css?v=50'));
