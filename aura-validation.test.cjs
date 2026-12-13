@@ -436,11 +436,18 @@ test('English UI localizes every static task and routine form control', () => {
   assert.match(app, /data-i18n-aria-label/);
 });
 
-test('release workflow validates matching v52 app and stylesheet assets', () => {
+test('release workflow validates matching v53 app, stylesheet, and Service Worker assets', () => {
   const workflow = read('.github/workflows/aura-notification-validation.yml');
-  assert.ok(workflow.includes('app.js?v=52'));
-  assert.ok(workflow.includes('styles.css?v=52'));
+  assert.ok(workflow.includes('app.js?v=53'));
+  assert.ok(workflow.includes('styles.css?v=53'));
   assert.doesNotMatch(workflow, /v=49/);
+  const index = read('index.html');
+  const sw = read('sw.js');
+  const app = read('app.js');
+  assert.match(index, /app.js\\?v=53/);
+  assert.match(sw, /aura-cache-release-v53/);
+  assert.match(sw, /\\.\\/app\\.js\\?v=53/);
+  assert.match(app, /serviceWorker\\.register\\('\\.\\/sw\\.js\\?v=53'\\)/);
 });
 
 
