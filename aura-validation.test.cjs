@@ -491,3 +491,14 @@ test('monthly routine modes cover first, last, and specific Jalali days includin
     dates.find(x => x.p.day === 15).local
   ), true);
 });
+
+test('cloud-pending workspaces retry automatically without overwriting local edits', () => {
+  const app = read('app.js');
+  assert.match(app, /function scheduleCloudWorkspaceRetry\(delay = 1500\)/);
+  assert.match(app, /if \(!cloudWorkspaceLoaded\) \{[\s\S]{0,260}scheduleCloudWorkspaceRetry/);
+  assert.match(app, /if \(cloudUser && !cloudWorkspaceLoaded\) scheduleCloudWorkspaceRetry\(1500\)/);
+  assert.match(app, /cloudWorkspaceRetryAttempt/);
+  assert.match(app, /await syncLokiCloud\(\);[\s\S]{0,180}listenToCloudWorkspace\(uid, transitionId, ref\)/);
+  assert.match(app, /cloudWorkspaceLoaded = false;[\s\S]{0,100}saveWorkspaceScope\(uid\)/);
+  assert.match(app, /if \(cloudUser && !cloudWorkspaceLoaded\) scheduleCloudWorkspaceRetry\(0\)/);
+});
