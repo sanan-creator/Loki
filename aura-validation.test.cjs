@@ -499,6 +499,21 @@ test('monthly routine modes cover first, last, and specific Jalali days includin
   ), true);
 });
 
+test('task and routine cards escape untrusted identifiers and display fields', () => {
+  const app = read('app.js');
+  assert.match(app, /data-task-detail="\$\{escapeHtml\(t\.id\)\}"/);
+  assert.match(app, /data-done="\$\{escapeHtml\(t\.id\)\}"/);
+  assert.match(app, /data-edit-task="\$\{escapeHtml\(t\.id\)\}"/);
+  assert.match(app, /data-delete-task="\$\{escapeHtml\(t\.id\)\}"/);
+  assert.match(app, /data-routine-detail="\$\{escapeHtml\(r\.id\)\}"/);
+  assert.match(app, /data-routine-complete="\$\{escapeHtml\(r\.id\)\}"/);
+  assert.match(app, /data-edit-routine="\$\{escapeHtml\(r\.id\)\}"/);
+  assert.match(app, /data-delete-routine="\$\{escapeHtml\(r\.id\)\}"/);
+  assert.match(app, /data-routine-toggle="\$\{escapeHtml\(r\.id\)\}"/);
+  assert.match(app, /<span class="tag \$\{taskPriority\}">/);
+  assert.match(app, /function fmtTime\(t\)\s*\{\s*return escapeHtml\(t\|\|'—'\);/);
+});
+
 test('loaded cloud workspaces retry failed syncs and flush pending edits after reconnect', () => {
   const app = read('app.js');
   assert.match(app, /let cloudSyncRetryTimer = null/);
