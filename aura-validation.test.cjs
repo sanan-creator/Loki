@@ -20,7 +20,7 @@ function loadWorker() {
   vm.runInContext(
     source + '\n;globalThis.__test = {' +
     'validTimeZone, resolveFallbackTimezone, resolveDeviceTimezone, isDue, jalaliParts,' +
-    'jalaliMonthLength, routineMatches, taskReminderOccurrence, FcmSendError, sendPush, claimDelivery,' +
+    'jalaliMonthLength, routineMatches, routineReminderOccurrenceWithCatchUp, ROUTINE_CATCH_UP_WINDOW_MINUTES, taskReminderOccurrence, FcmSendError, sendPush, claimDelivery,' +
     'DELIVERY_WINDOW_MINUTES, CLAIM_LEASE_MS, taskReminderOccurrenceWithCatchUp, CATCH_UP_WINDOW_MINUTES,' +
     'setFetch: fn => { globalThis.fetch = fn; }};',
     context,
@@ -151,6 +151,58 @@ test('weekly and monthly recurrence modes match their selected dates', () => {
   const esfandLast = { year: 2026, month: 3, day: 20, weekday: 5, hour: '09', minute: '00' };
   assert.equal(esfandLength, 29);
   assert.equal(worker.routineMatches({ enabled: true, time: '09:00', repeat: 'monthly', monthDay: 31 }, esfandLast), true, 'legacy missing-day policy defaults to the last day');
+});
+
+test('routine catch-up delivers recent daily, weekly, and Jalali monthly occurrences once', () => {
+  const now = new Date('2026-12-10T05:42:00Z'); // 09:12 in Asia/Tehran
+  const localDate = '2026-12-10';
+  const base = {
+    id: 'routine-catch-up',
+    enabled: true,
+    time: '09:00',
+    modifiedAt: 789
+  };
+
+  const daily = worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, repeat: 'daily' }, now, 'Asia/Tehran'
+  );
+  assert.ok(daily);
+  assert.equal(daily.ageMinutes, 12);
+  assert.match(daily.eventKey, /^routine:routine-catch-up:2026-12-10:09:00:rev:789$/);
+  assert.equal(daily.local.date, localDate);
+
+  const weekly = worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, repeat: 'weekly', weekdays: [4] }, now, 'Asia/Tehran'
+  );
+  assert.ok(weekly);
+  assert.equal(weekly.eventKey, daily.eventKey);
+
+  const wrongWeekday = worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, repeat: 'weekly', weekdays: [1] }, now, 'Asia/Tehran'
+  );
+  assert.equal(wrongWeekday, null);
+
+  const jalali = worker.jalaliParts({ year: 2026, month: 12, day: 10 });
+  const monthly = worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, repeat: 'monthly', monthlyMode: 'specificDay', monthDay: jalali.day },
+    now, 'Asia/Tehran'
+  );
+  assert.ok(monthly);
+  assert.equal(monthly.eventKey, daily.eventKey);
+
+  const completed = worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, repeat: 'daily', confirm: true, completedDates: [localDate] },
+    now, 'Asia/Tehran'
+  );
+  assert.equal(completed, null);
+
+  const tooLate = worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, repeat: 'daily' },
+    new Date('2026-12-10T05:58:00Z'), // 09:28, 19 minutes after 09:09
+    'Asia/Tehran'
+  );
+  assert.equal(tooLate, null);
+  assert.equal(worker.ROUTINE_CATCH_UP_WINDOW_MINUTES, 15);
 });
 
 test('Worker Jalali conversion matches the application calendar across 2000–2035', () => {
