@@ -196,13 +196,21 @@ test('routine catch-up delivers recent daily, weekly, and Jalali monthly occurre
   );
   assert.equal(completed, null);
 
+  const delayedButRecoverable = worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, repeat: 'daily' },
+    new Date('2026-12-10T05:58:00Z'), // 09:28, 28 minutes after 09:00
+    'Asia/Tehran'
+  );
+  assert.ok(delayedButRecoverable);
+  assert.equal(delayedButRecoverable.ageMinutes, 28);
+
   const tooLate = worker.routineReminderOccurrenceWithCatchUp(
     { ...base, repeat: 'daily' },
-    new Date('2026-12-10T05:58:00Z'), // 09:28, 19 minutes after 09:09
+    new Date('2026-12-10T06:31:00Z'), // 10:01, 61 minutes after 09:00
     'Asia/Tehran'
   );
   assert.equal(tooLate, null);
-  assert.equal(worker.ROUTINE_CATCH_UP_WINDOW_MINUTES, 15);
+  assert.equal(worker.ROUTINE_CATCH_UP_WINDOW_MINUTES, 30);
 });
 
 test('Worker Jalali conversion matches the application calendar across 2000–2035', () => {
@@ -433,4 +441,53 @@ test('release workflow validates matching v52 app and stylesheet assets', () => 
   assert.ok(workflow.includes('app.js?v=52'));
   assert.ok(workflow.includes('styles.css?v=52'));
   assert.doesNotMatch(workflow, /v=49/);
+});
+
+
+test('routine catch-up rejects disabled or malformed routines and preserves stable occurrence identity', () => {
+  const now = new Date('2026-12-10T05:42:00Z');
+  const base = { id: 'routine-validation', enabled: true, time: '09:00', repeat: 'daily', modifiedAt: 321 };
+  assert.equal(worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, enabled: false }, now, 'Asia/Tehran'
+  ), null);
+  assert.equal(worker.routineReminderOccurrenceWithCatchUp(
+    { ...base, time: '25:90' }, now, 'Asia/Tehran'
+  ), null);
+  const first = worker.routineReminderOccurrenceWithCatchUp(
+    base, now, 'Asia/Tehran'
+  );
+  const again = worker.routineReminderOccurrenceWithCatchUp(
+    base, now, 'Asia/Tehran'
+  );
+  assert.ok(first);
+  assert.equal(first.eventKey, again.eventKey);
+  assert.equal(first.local.weekday, 4);
+});
+
+test('monthly routine modes cover first, last, and specific Jalali days including short months', () => {
+  const start = Date.UTC(2026, 2, 1);
+  let dates = [];
+  for (let t = start; t < Date.UTC(2026, 3, 25); t += 86400000) {
+    const d = new Date(t);
+    const local = {
+      year: d.getUTCFullYear(), month: d.getUTCMonth() + 1,
+      day: d.getUTCDate(), weekday: d.getUTCDay(),
+      hour: '09', minute: '00'
+    };
+    const p = worker.jalaliParts(local);
+    if (p.year === 1405 && p.month === 1) dates.push({local,p});
+  }
+  assert.ok(dates.length >= 31);
+  const first = dates.find(x => x.p.day === 1).local;
+  const last = dates.find(x => x.p.day === 31).local;
+  assert.equal(worker.routineMatches(
+    { enabled:true,time:'09:00',repeat:'monthly',monthlyMode:'firstDay' }, first
+  ), true);
+  assert.equal(worker.routineMatches(
+    { enabled:true,time:'09:00',repeat:'monthly',monthlyMode:'lastDay' }, last
+  ), true);
+  assert.equal(worker.routineMatches(
+    { enabled:true,time:'09:00',repeat:'monthly',monthlyMode:'specificDay',monthDay:15 }, 
+    dates.find(x => x.p.day === 15).local
+  ), true);
 });

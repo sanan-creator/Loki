@@ -625,7 +625,9 @@ function routineMatches(routine, local) {
   return false;
 }
 
-const ROUTINE_CATCH_UP_WINDOW_MINUTES = 15;
+// Routines are calendar-based and should survive a delayed scheduler tick.
+// Keep recovery bounded to avoid sending stale reminders much later.
+const ROUTINE_CATCH_UP_WINDOW_MINUTES = 30;
 
 // Find the scheduled routine occurrence in a bounded recent window.
 // Matching is done against each minute in the device's own timezone, so
