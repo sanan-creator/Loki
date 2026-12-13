@@ -625,6 +625,48 @@ function routineMatches(routine, local) {
   return false;
 }
 
+const ROUTINE_CATCH_UP_WINDOW_MINUTES = 15;
+
+// Find the scheduled routine occurrence in a bounded recent window.
+// Matching is done against each minute in the device's own timezone, so
+// Jalali monthly boundaries and local weekdays use the intended local date.
+function routineReminderOccurrenceWithCatchUp(routine, now, timeZone) {
+  if (!routine || !routine.enabled || !routine.time) return null;
+
+  for (
+    let ageMinutes = 0;
+    ageMinutes <= ROUTINE_CATCH_UP_WINDOW_MINUTES;
+    ageMinutes++
+  ) {
+    const candidateTime = new Date(now.getTime() - ageMinutes * 60000);
+    const candidateLocal = localParts(candidateTime, timeZone);
+
+    if (!routineMatches(routine, candidateLocal)) continue;
+    if (!isDue(routine.time, candidateLocal, 0)) continue;
+
+    if (
+      routine.confirm &&
+      Array.isArray(routine.completedDates) &&
+      routine.completedDates.includes(candidateLocal.date)
+    ) {
+      return null;
+    }
+
+    const eventKey =
+      "routine:" + routine.id + ":" +
+      candidateLocal.date + ":" + routine.time + ":rev:" +
+      (routine.modifiedAt || routine.createdAt || 0);
+
+    return {
+      eventKey,
+      local: candidateLocal,
+      ageMinutes
+    };
+  }
+
+  return null;
+}
+
 async function getDeliveryMarker(env, token, path) {
   return firestoreRequest(env, token, path);
 }
@@ -1152,26 +1194,17 @@ async function processUser(
     }
 
     for (const routine of routines) {
-      if (
-        !routineMatches(routine, local) ||
-        !isDue(routine.time, local)
-      ) {
+      stats.routinesChecked++;
+      const occurrence = routineReminderOccurrenceWithCatchUp(
+        routine, now, effectiveTimezone
+      );
+
+      if (!occurrence) {
+        stats.routineOccurrencesNotEligible++;
         continue;
       }
 
-      // Do not alert again if this routine was already confirmed today.
-      if (
-        routine.confirm &&
-        Array.isArray(routine.completedDates) &&
-        routine.completedDates.includes(local.date)
-      ) {
-        continue;
-      }
-
-      const eventKey =
-        "routine:" + routine.id + ":" +
-        local.date + ":" + routine.time + ":rev:" +
-        (routine.modifiedAt || routine.createdAt || 0);
+      stats.routineOccurrencesFound++;
 
       try {
         const result = await sendOnce(
@@ -1180,7 +1213,7 @@ async function processUser(
           userId,
           deviceId,
           device,
-          eventKey,
+          occurrence.eventKey,
           routineTitle,
           String(routine.title || "A.U.R.A")
         );
@@ -1257,6 +1290,9 @@ async function runScheduler(env) {
     tasksChecked: 0,
     taskOccurrencesFound: 0,
     taskOccurrencesNotEligible: 0,
+    routinesChecked: 0,
+    routineOccurrencesFound: 0,
+    routineOccurrencesNotEligible: 0,
     errors: 0
   };
 
