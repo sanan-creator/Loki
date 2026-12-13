@@ -1,13 +1,15 @@
-# راهنمای Firebase و اعلان‌های ابری A.U.R.A — v47
+# راهنمای Firebase و اعلان‌های ابری A.U.R.A — v53
 
 ## ساختار Firestore
+
 - فضای کاری حساب: `users/{uid}/loki/main`
 - دستگاه‌ها و توکن‌های Push: `users/{uid}/devices/{deviceId}`
-- claimهای تحویل اعلان: `users/{uid}/notificationDeliveries/{deliveryId}`
+- نشانگرهای تحویل اعلان: `users/{uid}/notificationDeliveries/{deliveryId}`
 
-قواعد `firestore.rules` دسترسی کاربر را به اسناد UID خودش محدود می‌کنند. Cloudflare Worker از Service Account استفاده می‌کند و مستقل از Firestore Rules است.
+قواعد `firestore.rules` دسترسی کاربر را به اسناد UID خودش محدود می‌کنند. Cloudflare Worker با Service Account کار می‌کند و مستقل از Firestore Security Rules است.
 
 ## تنظیمات Firebase
+
 1. روش Email/Password را در Firebase Authentication فعال کنید.
 2. دامنه سایت A.U.R.A را در Authorized domains ثبت کنید.
 3. Firestore را فعال کنید.
@@ -16,6 +18,7 @@
 5. کلید VAPID داخل `app.js` باید با Web Push certificate همین پروژه هماهنگ باشد.
 
 ## تنظیم Cloudflare Worker
+
 - نام Worker: `aura-notification-scheduler`
 - فایل ورودی: `notification-worker.js`
 - Cron: `* * * * *`
@@ -25,18 +28,24 @@
 راهنمای مرحله‌به‌مرحله در `WORKER-DEPLOY-FA.md` قرار دارد. فایل Service Account یا کلید خصوصی آن را در GitHub، فایل‌های سایت یا چت قرار ندهید.
 
 ## منطق اعلان
-- پنجره پذیرش یادآوری سررسیدشده: ۹ دقیقه
-- claim تحویل برای جلوگیری از ارسال هم‌زمان تکراری در Firestore ثبت می‌شود.
-- claim باقی‌مانده در وضعیت `sending` پس از ۳ دقیقه قابل بازیابی مشروط به تطبیق `updateTime` است؛ این زمان از پنجره ۹ دقیقه‌ای کوتاه‌تر است تا امکان تلاش مجدد در همان پنجره وجود داشته باشد.
-- منطقه زمانی معتبر خود دستگاه اولویت دارد؛ سپس timezone معتبر workspace؛ در غیر این صورت فقط اگر تمام timezoneهای معتبر دستگاه‌های هم‌حساب یکسان باشند، از آن‌ها fallback می‌شود. مقدار خالی یا نامعتبر هرگز timezone پیش‌فرض میزبان تلقی نمی‌شود.
+
+- تسک‌ها اعلان یک‌باره دارند.
+- روتین‌ها روزانه، هفتگی یا ماهانه‌اند؛ Worker برای روتین‌ها بازه بازیابی تا ۳۰ دقیقه دارد.
+- پنجره تشخیص تسک و پنجره بازیابی روتین یکسان نیستند.
+- claim تحویل در Firestore از ارسال هم‌زمان تکراری جلوگیری می‌کند.
+- claim گیرکرده در وضعیت `sending` پس از ۳ دقیقه با شرط `updateTime` قابل بازیابی است.
+- منطقه زمانی معتبر دستگاه اولویت دارد؛ سپس timezone معتبر workspace؛ در غیر این صورت فقط اگر timezoneهای معتبر دستگاه‌های هم‌حساب یکسان باشند، از آن‌ها fallback می‌شود.
+- TTL پیام Web Push در Worker برابر ۶۰۰ ثانیه است. FCM ممکن است پیام را برای تحویل بعدی نگه دارد، اما پذیرش پیام توسط سرویس به معنی نمایش قطعی اعلان نیست.
 
 ## آزمون عملی پس از انتشار
+
 - ثبت توکن دستگاه و فیلدهای `timezone`, `language`, `notificationsEnabled`
 - اعلان foreground و background
 - تسک با زمان نزدیک
 - روتین روزانه، هفتگی، اول ماه و آخر ماه
 - عدم ارسال یادآوری روتین تأییدشده در همان روز
-- بررسی Logs برای `sent`, `duplicates`, `skippedDevices`, `errors`
+- بررسی Logs برای شمارنده‌های تشخیص occurrence و `sent`, `duplicates`, `errors`
 
 ## محدودیت
-آزمون‌های محلی و CI تحویل واقعی Push، اجرای Cron در حساب Cloudflare، همگام‌سازی واقعی چنددستگاهی یا عملکرد روی Android/iOS را تأیید نمی‌کنند؛ این موارد فقط با انتشار و تست حساب عملیاتی قابل تأییدند.
+
+آزمون‌های محلی و CI تحویل واقعی Push، اجرای Cron در حساب Cloudflare، همگام‌سازی عملی چنددستگاهی یا عملکرد روی Android/iOS را تأیید نمی‌کنند؛ این موارد فقط با انتشار و تست حساب عملیاتی قابل تأییدند.
