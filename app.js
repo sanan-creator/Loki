@@ -3427,7 +3427,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     'serviceWorker' in navigator &&
     location.protocol!=='file:'
   ) {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw.js?v=53')
       .then(reg=>{
         console.log('LOKI SW REGISTERED:',reg.scope);
       })
