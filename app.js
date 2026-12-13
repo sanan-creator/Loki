@@ -923,7 +923,7 @@
   }
 
   function fmtTime(t) {
-    return t||'—';
+    return escapeHtml(t||'—');
   }
 
   function catName(c) {
@@ -932,7 +932,7 @@
       study:text('درس','Study'),
       work:text('کار','Work'),
       health:text('سلامت','Health')
-    })[c]||c;
+    })[c]||escapeHtml(c||'');
   }
 
   function priorityKey(p) {
@@ -1027,11 +1027,11 @@
     const taskPriority = priorityKey(t.priority);
 
     return `
-      <div class="${card?'task-card':'task-row'} ${t.done?'done':''}" data-task-detail="${t.id}" title="${text('برای دیدن توضیحات ضربه بزنید','Tap to view task details')}">
+      <div class="${card?'task-card':'task-row'} ${t.done?'done':''}" data-task-detail="${escapeHtml(t.id)}" title="${text('برای دیدن توضیحات ضربه بزنید','Tap to view task details')}">
         <input
           class="task-check"
           type="checkbox"
-          data-done="${t.id}"
+          data-done="${escapeHtml(t.id)}"
           ${t.done?'checked':''}
           aria-label="done"
         >
@@ -1048,14 +1048,14 @@
           </div>
         </div>
 
-        <span class="tag ${t.priority}">
+        <span class="tag ${taskPriority}">
           ${priorityName(t.priority)}
         </span>
 
         ${card?`
           <div class="card-actions">
-            <button class="mini-btn" data-edit-task="${t.id}">✎</button>
-            <button class="mini-btn" data-delete-task="${t.id}">×</button>
+            <button class="mini-btn" data-edit-task="${escapeHtml(t.id)}">✎</button>
+            <button class="mini-btn" data-delete-task="${escapeHtml(t.id)}">×</button>
           </div>
         `:''}
       </div>
@@ -1101,7 +1101,7 @@
   function routineRow(r,card=false,dateKeyValue=dateKey(new Date())) {
     const completed = r.confirm && routineIsCompleted(r,dateKeyValue);
     return `
-      <div class="${card?'routine-card':'routine-mini'} ${completed?'routine-completed':''}" data-routine-detail="${r.id}" title="${text('برای دیدن توضیحات و مشخصات ضربه بزنید','Tap to view routine details')}">
+      <div class="${card?'routine-card':'routine-mini'} ${completed?'routine-completed':''}" data-routine-detail="${escapeHtml(r.id)}" title="${text('برای دیدن توضیحات و مشخصات ضربه بزنید','Tap to view routine details')}">
         <div class="routine-timebox">
           ${escapeHtml(r.time||'09:00')}
         </div>
@@ -1118,7 +1118,7 @@
 
         ${r.confirm?`
           <label class="routine-completion-control" title="${text('تأیید انجام روتین برای این روز','Confirm this routine for this day')}">
-            <input type="checkbox" data-routine-complete="${r.id}" data-completion-date="${dateKeyValue}" ${completed?'checked':''} aria-label="${text('انجام شد','Completed')}">
+            <input type="checkbox" data-routine-complete="${escapeHtml(r.id)}" data-completion-date="${dateKeyValue}" ${completed?'checked':''} aria-label="${text('انجام شد','Completed')}">
             <span>${text('انجام شد','Done')}</span>
           </label>
         `:''}
@@ -1128,14 +1128,14 @@
             <input
               class="switch"
               type="checkbox"
-              data-routine-toggle="${r.id}"
+              data-routine-toggle="${escapeHtml(r.id)}"
               ${r.enabled?'checked':''}
             >
           </label>
 
           <div class="card-actions">
-            <button class="mini-btn" data-edit-routine="${r.id}">✎</button>
-            <button class="mini-btn" data-delete-routine="${r.id}">×</button>
+            <button class="mini-btn" data-edit-routine="${escapeHtml(r.id)}">✎</button>
+            <button class="mini-btn" data-delete-routine="${escapeHtml(r.id)}">×</button>
           </div>
         `:''}
       </div>
