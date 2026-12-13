@@ -47,7 +47,7 @@ function loadAppCalendar() {
 
 const worker = loadWorker();
 
-test('JavaScript and release configuration are aligned to v52', () => {
+test('JavaScript and release configuration are aligned to v53', () => {
   for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
     assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
   }
@@ -56,11 +56,11 @@ test('JavaScript and release configuration are aligned to v52', () => {
   }
   const index = read('index.html');
   const sw = read('sw.js');
-  assert.match(index, /styles\.css\?v=52/);
-  assert.match(index, /app\.js\?v=52/);
-  assert.match(sw, /aura-cache-release-v52/);
-  assert.match(sw, /\.\/styles\.css\?v=52/);
-  assert.match(sw, /\.\/app\.js\?v=52/);
+  assert.match(index, /styles\.css\?v=53/);
+  assert.match(index, /app\.js\?v=53/);
+  assert.match(sw, /aura-cache-release-v53/);
+  assert.match(sw, /\.\/styles\.css\?v=53/);
+  assert.match(sw, /\.\/app\.js\?v=53/);
 });
 
 test('all five required themes and monthly modes remain available', () => {
