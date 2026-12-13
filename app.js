@@ -265,6 +265,8 @@
   const LOKI_DB_VERSION = 1;
   let lokiDbPromise = null;
   let cloudSyncTimer = null;
+  let cloudSyncRetryTimer = null;
+  let cloudSyncRetryAttempt = 0;
   let cloudSyncRunning = false;
   let cloudSyncQueued = false;
   let cloudWorkspaceLoaded = false;
@@ -437,7 +439,7 @@
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => syncLokiCloud().catch(error => {
       console.warn('Loki cloud sync deferred:', error);
-      scheduleCloudWorkspaceRetry(2000);
+      scheduleCloudSyncRetry();
     }), immediate ? 0 : 1200);
   }
 
@@ -534,6 +536,12 @@
 
       lastCloudSnapshotAt = Math.max(lastCloudSnapshotAt, Number(committed.updatedAt || 0));
 
+      if (cloudSyncRetryTimer) {
+        clearTimeout(cloudSyncRetryTimer);
+        cloudSyncRetryTimer = null;
+      }
+      cloudSyncRetryAttempt = 0;
+
       // If the user edited something while the transaction was pending, leave
       // their live state untouched and immediately queue a second merge.
       if (workspaceRevision !== syncRevision) {
@@ -571,9 +579,47 @@
       const remoteUpdatedAt = Number((snapshot.data() || {}).updatedAt || 0);
       if (remoteUpdatedAt > lastCloudSnapshotAt) {
         lastCloudSnapshotAt = remoteUpdatedAt;
-        syncLokiCloud().catch(error => console.warn('Loki realtime sync deferred:', error));
+        syncLokiCloud().catch(error => {
+          console.warn('Loki realtime sync deferred:', error);
+          scheduleCloudSyncRetry();
+        });
       }
-    }, error => console.warn('Loki realtime listener failed:', error));
+    }, error => {
+      console.warn('Loki realtime listener failed:', error);
+      scheduleCloudSyncRetry();
+    });
+  }
+
+  function scheduleCloudSyncRetry(delay = 2000) {
+    if (!cloudUser || !firebaseDbInstance || !activeWorkspaceUid ||
+        !cloudWorkspaceLoaded || cloudSyncRetryTimer) return;
+
+    const backoff = [2000, 5000, 10000, 30000, 60000];
+    const wait = Math.max(0, Number(delay) || 0);
+
+    cloudSyncRetryTimer = setTimeout(async () => {
+      cloudSyncRetryTimer = null;
+
+      if (!cloudUser || !firebaseDbInstance || !activeWorkspaceUid || !cloudWorkspaceLoaded) {
+        cloudSyncRetryAttempt = 0;
+        return;
+      }
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        cloudSyncRetryAttempt = Math.min(cloudSyncRetryAttempt + 1, backoff.length - 1);
+        scheduleCloudSyncRetry(backoff[cloudSyncRetryAttempt]);
+        return;
+      }
+
+      try {
+        await syncLokiCloud();
+        cloudSyncRetryAttempt = 0;
+      } catch (error) {
+        console.warn('Loki cloud sync retry failed:', error);
+        cloudSyncRetryAttempt = Math.min(cloudSyncRetryAttempt + 1, backoff.length - 1);
+        scheduleCloudSyncRetry(backoff[cloudSyncRetryAttempt]);
+      }
+    }, wait);
   }
 
   let cloudWorkspaceRetryTimer = null;
@@ -1968,6 +2014,21 @@
           if (nextUid && !cloudWorkspaceLoaded) retryPendingCloudWorkspace();
           if (page === 'settings') render();
           return;
+        }
+
+        if (cloudSyncRetryTimer) {
+          clearTimeout(cloudSyncRetryTimer);
+          cloudSyncRetryTimer = null;
+        }
+        cloudSyncRetryAttempt = 0;
+        if (cloudWorkspaceRetryTimer) {
+          clearTimeout(cloudWorkspaceRetryTimer);
+          cloudWorkspaceRetryTimer = null;
+        }
+        cloudWorkspaceRetryAttempt = 0;
+        if (cloudSyncTimer) {
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = null;
         }
 
         // Do not snapshot the pre-auth bootstrap state as "guest" before
@@ -3403,7 +3464,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
 
   window.addEventListener('online', () => {
     if (cloudUser && !cloudWorkspaceLoaded) scheduleCloudWorkspaceRetry(0);
-    else retryPendingCloudWorkspace();
+    else if (cloudUser && firebaseDbInstance) queueCloudSync();
     if (!cloudUser || !firebaseDbInstance) return;
 
     const pendingPreference = localStorage.getItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
