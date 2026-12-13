@@ -444,10 +444,10 @@ test('release workflow validates matching v53 app, stylesheet, and Service Worke
   const index = read('index.html');
   const sw = read('sw.js');
   const app = read('app.js');
-  assert.match(index, /app.js\\?v=53/);
+  assert.match(index, /app\.js\?v=53/);
   assert.match(sw, /aura-cache-release-v53/);
-  assert.match(sw, /\\.\\/app\\.js\\?v=53/);
-  assert.match(app, /serviceWorker\\.register\\('\\.\\/sw\\.js\\?v=53'\\)/);
+  assert.match(sw, /\.\/app\.js\?v=53/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=53'\)/);
 });
 
 
