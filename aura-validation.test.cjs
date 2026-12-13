@@ -499,6 +499,19 @@ test('monthly routine modes cover first, last, and specific Jalali days includin
   ), true);
 });
 
+test('loaded cloud workspaces retry failed syncs and flush pending edits after reconnect', () => {
+  const app = read('app.js');
+  assert.match(app, /let cloudSyncRetryTimer = null/);
+  assert.match(app, /let cloudSyncRetryAttempt = 0/);
+  assert.match(app, /function scheduleCloudSyncRetry\(delay = 2000\)/);
+  assert.match(app, /!cloudWorkspaceLoaded \|\| cloudSyncRetryTimer/);
+  assert.match(app, /await syncLokiCloud\(\);[\s\S]{0,180}cloudSyncRetryAttempt = 0/);
+  assert.match(app, /Loki cloud sync retry failed:[\s\S]{0,180}scheduleCloudSyncRetry\(backoff\[cloudSyncRetryAttempt\]\)/);
+  assert.match(app, /Loki realtime sync deferred:[\s\S]{0,140}scheduleCloudSyncRetry\(\)/);
+  assert.match(app, /else if \(cloudUser && firebaseDbInstance\) queueCloudSync\(\)/);
+  assert.match(app, /clearTimeout\(cloudSyncRetryTimer\)/);
+});
+
 test('cloud-pending workspaces retry automatically without overwriting local edits', () => {
   const app = read('app.js');
   assert.match(app, /function scheduleCloudWorkspaceRetry\(delay = 1500\)/);
