@@ -427,11 +427,18 @@
   }
 
   function queueCloudSync(immediate = false) {
-    if (!cloudUser || !firebaseDbInstance || !cloudWorkspaceLoaded) return;
+    if (!cloudUser || !firebaseDbInstance) return;
+    if (!cloudWorkspaceLoaded) {
+      // Preserve local edits and automatically recover a workspace whose
+      // initial Firestore read failed while the device was already online.
+      scheduleCloudWorkspaceRetry(immediate ? 0 : 1500);
+      return;
+    }
     clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(() => syncLokiCloud().catch(error =>
-      console.warn('Loki cloud sync deferred:', error)
-    ), immediate ? 0 : 1200);
+    cloudSyncTimer = setTimeout(() => syncLokiCloud().catch(error => {
+      console.warn('Loki cloud sync deferred:', error);
+      scheduleCloudWorkspaceRetry(2000);
+    }), immediate ? 0 : 1200);
   }
 
   function mergeCloudWorkspace(local, remote = {}) {
@@ -569,28 +576,58 @@
     }, error => console.warn('Loki realtime listener failed:', error));
   }
 
+  let cloudWorkspaceRetryTimer = null;
+  let cloudWorkspaceRetryAttempt = 0;
+
+  function scheduleCloudWorkspaceRetry(delay = 1500) {
+    if (!cloudUser || !activeWorkspaceUid || cloudWorkspaceLoaded || cloudWorkspaceRetryTimer) return;
+    const backoff = [1500, 3000, 6000, 12000, 30000, 60000];
+    const wait = Math.max(0, delay === 1500
+      ? backoff[Math.min(cloudWorkspaceRetryAttempt, backoff.length - 1)]
+      : delay);
+    cloudWorkspaceRetryTimer = setTimeout(async () => {
+      cloudWorkspaceRetryTimer = null;
+      if (!cloudUser || !activeWorkspaceUid || cloudWorkspaceLoaded) {
+        cloudWorkspaceRetryAttempt = 0;
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const recovered = await retryPendingCloudWorkspace();
+      if (recovered) {
+        cloudWorkspaceRetryAttempt = 0;
+      } else {
+        cloudWorkspaceRetryAttempt = Math.min(cloudWorkspaceRetryAttempt + 1, backoff.length - 1);
+        scheduleCloudWorkspaceRetry(backoff[Math.min(cloudWorkspaceRetryAttempt, backoff.length - 1)]);
+      }
+    }, wait);
+  }
+
   async function retryPendingCloudWorkspace() {
-    if (!cloudUser || !activeWorkspaceUid || cloudWorkspaceLoaded || cloudSyncRunning) return;
+    if (!cloudUser || !firebaseDbInstance || !activeWorkspaceUid) return false;
+    if (cloudWorkspaceLoaded) return true;
+    if (cloudSyncRunning) return false;
     const uid = String(cloudUser.uid);
     const transitionId = authTransitionId;
     const ref = firebaseDbInstance.collection('users').doc(uid)
       .collection('loki').doc('main');
 
-    // Retry only after a fresh online event; the pending local snapshot is
-    // merged transactionally with cloud data before it is marked cloud-ready.
+    // Merge the pending local snapshot transactionally before marking the
+    // account workspace ready. A failed attempt leaves local data untouched.
     cloudWorkspaceLoaded = true;
     try {
       await syncLokiCloud();
-      if (transitionId !== authTransitionId || String(activeWorkspaceUid) !== uid) return;
+      if (transitionId !== authTransitionId || String(activeWorkspaceUid) !== uid) return false;
       saveWorkspaceScope(uid);
       await writeIndexedSnapshot();
       listenToCloudWorkspace(uid, transitionId, ref);
+      return true;
     } catch (error) {
       if (transitionId === authTransitionId && String(activeWorkspaceUid) === uid) {
         cloudWorkspaceLoaded = false;
         saveWorkspaceScope(uid);
       }
       console.warn('Loki cloud reconnect retry failed:', error);
+      return false;
     }
   }
 
@@ -2061,6 +2098,7 @@
 
         if (transitionId !== authTransitionId) return;
         authWorkspaceReady = true;
+        if (cloudUser && !cloudWorkspaceLoaded) scheduleCloudWorkspaceRetry(1500);
         applyTheme();
         render();
       });
@@ -3364,7 +3402,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   })().catch(error => console.error('LOKI DATA CORE INIT ERROR:', error));
 
   window.addEventListener('online', () => {
-    retryPendingCloudWorkspace();
+    if (cloudUser && !cloudWorkspaceLoaded) scheduleCloudWorkspaceRetry(0);
+    else retryPendingCloudWorkspace();
     if (!cloudUser || !firebaseDbInstance) return;
 
     const pendingPreference = localStorage.getItem(DEVICE_NOTIFICATION_SYNC_PENDING_KEY);
