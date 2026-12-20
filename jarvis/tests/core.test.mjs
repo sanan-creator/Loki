@@ -305,3 +305,43 @@ test('understands colloquial routine deletion phrasing',()=>{
  assert.equal(result.type,'routine.delete');
  assert.equal(result.query,'ورزش');
 });
+
+test('AI routine creation preserves a valid explicit time',()=>{
+ const e=new JarvisEngine({adapter:new InMemoryAuraAdapter(),clock:fixed});
+ const intent=e.intentFromAI({kind:'routine.create',payload:{title:'ورزش',time:'18:30',repeat:'daily'}});
+ assert.equal(intent.payload.time,'18:30');
+});
+test('AI weekday-only routine edit is normalized to a weekly schedule',()=>{
+ const e=new JarvisEngine({adapter:new InMemoryAuraAdapter(),clock:fixed});
+ const intent=e.intentFromAI({kind:'routine.update',query:'ورزش',patch:{weekdays:[0,6]}});
+ assert.equal(intent.patch.repeat,'weekly');
+ assert.deepEqual(intent.patch.weekdays,[0,6]);
+});
+test('routine creation confirmation uses real line breaks',async()=>{
+ const e=new JarvisEngine({adapter:new InMemoryAuraAdapter(),clock:fixed,memory:{add(){},recent(){return []}}});
+ const result=await e.respond('روتین جدید بساز: مطالعه روزانه');
+ assert.ok(result.text.includes('\\n'));
+ assert.equal(result.text.includes('\\\\n'),false);
+});
+test('AI fallback message uses a real line break',async()=>{
+ const e=new JarvisEngine({adapter:new InMemoryAuraAdapter(),clock:fixed,memory:{add(){},recent(){return []}},ai:{interpret:async()=>{throw new Error('offline');}}});
+ const result=await e.respond('سلام جارویس');
+ assert.equal(result.aiFallback,true);
+ assert.ok(result.text.includes('\\n'));
+ assert.equal(result.text.includes('\\\\n'),false);
+});
+test('weekday-only adapter update changes a daily routine to weekly',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const created=await a.createRoutine({title:'ورزش',repeat:'daily'});
+ const updated=await a.updateRoutine(created.data.id,{weekdays:[0,6]});
+ assert.equal(updated.ok,true);
+ assert.equal(updated.data.repeat,'weekly');
+ assert.deepEqual(updated.data.weekdays,[0,6]);
+});
+test('host application guards Jarvis operations against account switching',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const app=await readFile(new URL('../../app.js',import.meta.url),'utf8');
+ assert.match(app,/const assertActiveWorkspace = \(\) =>/);
+ assert.match(app,/jarvisWorkspaceIdentity !== requestWorkspaceIdentity/);
+ assert.match(app,/const activeEngine = jarvisEngineInstance \|\| await jarvisRuntimePromise/);
+});
