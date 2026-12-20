@@ -70,3 +70,40 @@ test('unknown requests receive clear free-mode capabilities',async()=>{
  const r=await e.respond('یک سوال نامرتبط');
  assert.match(r.text,/حالت رایگان و داخلی/);
 });
+
+
+test('parses natural Persian daily routine request with 9am and health category',()=>{
+ const x=parseIntent('یه روتین برام بساز ورزش کردن هرروز ساعت 9am',fixed());
+ assert.equal(x.type,'routine.create');
+ assert.equal(x.payload.title,'ورزش کردن');
+ assert.equal(x.payload.time,'09:00');
+ assert.equal(x.payload.repeat,'daily');
+ assert.equal(x.payload.category,'health');
+});
+test('parses Persian weekly routine weekdays and 12-hour afternoon time',()=>{
+ const x=parseIntent('یه روتین بساز مطالعه هر هفته شنبه و دوشنبه ساعت 7pm',fixed());
+ assert.equal(x.type,'routine.create');
+ assert.equal(x.payload.time,'19:00');
+ assert.equal(x.payload.repeat,'weekly');
+ assert.deepEqual(x.payload.weekdays,[1,6]);
+});
+test('routine creation preserves schedule through approval and adapter',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const p=new PermissionManager({confirm:async()=>true});
+ const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('یه روتین برام بساز ورزش کردن هرروز ساعت 9am');
+ assert.equal(proposal.pending,true);
+ assert.equal(proposal.confirmation.payload.time,'09:00');
+ assert.equal(proposal.confirmation.payload.repeat,'daily');
+ const done=await e.confirm(proposal.confirmation.id);
+ assert.match(done.text,/روتین ساخته شد/);
+ const saved=(await a.listRoutines()).data[0];
+ assert.equal(saved.title,'ورزش کردن');
+ assert.equal(saved.time,'09:00');
+ assert.equal(saved.repeat,'daily');
+ assert.equal(saved.category,'health');
+});
+test('weekly routine without selected weekdays asks for clarification',()=>{
+ const x=parseIntent('یه روتین بساز مطالعه هر هفته ساعت 7pm',fixed());
+ assert.equal(x.type,'clarify');
+});
