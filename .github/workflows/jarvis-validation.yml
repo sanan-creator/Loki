@@ -29,8 +29,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check host application syntax
-        run: node --check app.js
+      - name: Check host application and all Jarvis module syntax
+        run: |
+          node --check app.js
+          find jarvis -type f -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Run Jarvis tests
         working-directory: jarvis
         run: npm test
