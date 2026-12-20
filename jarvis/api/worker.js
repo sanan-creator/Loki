@@ -5,6 +5,27 @@ const ALLOWED_KINDS = new Set(['chat','clarify','task.list','routine.list','cale
 let jwksCache = { expiresAt: 0, keys: [] };
 const localRate = new Map();
 
+export function shouldBlockModeration(categories = {}) {
+  const blocked = ['sexual','sexual/minors','self-harm/intent','self-harm/instructions','illicit','illicit/violent','violence/graphic','harassment/threatening','hate/threatening'];
+  return blocked.some(category => categories[category] === true);
+}
+function getModerationResult(value) {
+  if (!value || value.type === 'error') throw new Error('Moderation safety check failed');
+  if (Array.isArray(value.results)) return value.results[0] || null;
+  return value;
+}
+function safeModerationReply(categories = {}) {
+  if (categories['self-harm/intent'] || categories['self-harm/instructions']) {
+    return 'به نظر می‌رسد این موضوع ممکن است به امنیت یا سلامت تو مربوط باشد. لطفاً با یک بزرگسال مورداعتماد صحبت کن؛ اگر خطر فوری وجود دارد، از خدمات اضطراری محل زندگی‌ات کمک بگیر.';
+  }
+  return 'نمی‌توانم در این درخواست کمک کنم، اما می‌توانم درباره یک راه امن و مناسب توضیح بدهم.';
+}
+const emptyDecision = reply => ({
+  kind:'chat', reply, query:'',
+  payload:{title:'',description:'',date:'',time:'',priority:'normal',category:'personal'},
+  patch:{title:'',date:'',time:'',priority:''}
+});
+
 const schema = {
   type: 'object',
   properties: {
