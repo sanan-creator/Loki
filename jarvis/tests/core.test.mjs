@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { InMemoryAuraAdapter, AuraHostAdapter } from '../core/adapter.js';
+import { PermissionManager } from '../core/permissions.js';
+import { analyzeWorkspace } from '../core/analysis.js';
+import { parseIntent } from '../core/intents.js';
+import { JarvisEngine } from '../core/engine.js';
+
+const fixed=()=>new Date('2026-12-20T12:00:00');
+test('creates and lists a task',async()=>{const a=new InMemoryAuraAdapter();const r=await a.createTask({title:'مطالعه'});assert.equal(r.ok,true);assert.equal((await a.listTasks()).data.length,1);});
+test('rejects empty task title',async()=>{const a=new InMemoryAuraAdapter();const r=await a.createTask({title:' '});assert.equal(r.ok,false);assert.equal(r.error.code,'VALIDATION');});
+test('analysis detects overdue and same-time conflicts',()=>{const a=analyzeWorkspace([{id:'1',title:'الف',date:'2026-12-19',time:'10:00'},{id:'2',title:'ب',date:'2026-12-20',time:'11:00'},{id:'3',title:'پ',date:'2026-12-20',time:'11:00'}],[],fixed());assert.equal(a.totals.overdue,1);assert.equal(a.conflicts.length,1);});
+test('parses Persian create-task intent and Persian digits',()=>{const x=parseIntent('یک تسک جدید بساز: مطالعه فردا ساعت ۱۸:۳۰',fixed());assert.equal(x.type,'task.create');assert.match(x.payload.title,/مطالعه/);assert.equal(x.payload.time,'18:30');});
+test('mutations require explicit approval',async()=>{const a=new InMemoryAuraAdapter();const p=new PermissionManager({confirm:async()=>false});const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){}}});const proposal=await e.respond('تسک جدید بساز: تست');assert.equal(proposal.pending,true);const done=await e.confirm(proposal.confirmation.id);assert.match(done.text,/تأیید/);assert.equal((await a.listTasks()).data.length,0);});
+test('approved task creation is executed once',async()=>{const a=new InMemoryAuraAdapter();const p=new PermissionManager({confirm:async()=>true});const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){}}});const proposal=await e.respond('تسک جدید بساز: تست');const done=await e.confirm(proposal.confirmation.id);assert.match(done.text,/موفقیت/);assert.equal((await a.listTasks()).data.length,1);assert.match((await e.confirm(proposal.confirmation.id)).text,/منقضی/);});
+test('host adapter validates bridge contract',()=>{assert.throws(()=>new AuraHostAdapter({}),/must implement/);});
+test('host adapter wraps host errors',async()=>{const names=['listTasks','listRoutines','createTask','updateTask','completeTask','deleteTask','createRoutine','updateRoutine','deleteRoutine'];const host=Object.fromEntries(names.map(n=>[n,async()=>{throw new Error('offline')} ]));const a=new AuraHostAdapter(host);const r=await a.listTasks();assert.equal(r.ok,false);assert.equal(r.error.code,'HOST_ERROR');});
+test('parses routine creation and task update commands',()=>{assert.equal(parseIntent('روتین جدید بساز: مطالعه روزانه',fixed()).type,'routine.create');assert.equal(parseIntent('ویرایش کن مطالعه به مطالعه فردا ساعت ۱۹:۰۰',fixed()).type,'task.update');});
+test('approved routine creation works',async()=>{const a=new InMemoryAuraAdapter();const p=new PermissionManager({confirm:async()=>true});const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){}}});const proposal=await e.respond('روتین جدید بساز: مطالعه روزانه');assert.equal(proposal.pending,true);const done=await e.confirm(proposal.confirmation.id);assert.match(done.text,/روتین ساخته شد/);assert.equal((await a.listRoutines()).data.length,1);});

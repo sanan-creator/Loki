@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071b17"><title>Jarvis | A.U.R.A</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div class="mark">J</div><div><h1>Jarvis</h1><p>دستیار هوشمند A.U.R.A</p></div><span class="mode">حالت آزمایشی</span></header>
+    <section class="intro"><h2>سلام، من جارویس هستم.</h2><p>می‌توانم اطلاعات فضای کاری نمونه را بررسی کنم و تغییرات را فقط پس از تأیید تو انجام بدهم.</p></section>
+    <section id="chat" class="chat" aria-live="polite"><div class="message bot">سلام! برای شروع بگو «تسک‌هایم را نشان بده» یا «برنامه‌ام را تحلیل کن».</div></section>
+    <div id="pending" class="pending" hidden></div>
+    <form id="composer" class="composer"><input id="prompt" autocomplete="off" placeholder="درخواستت را بنویس…" aria-label="پیام به جارویس"><button>ارسال</button></form>
+    <footer>این صفحه نسخه مستقل آزمایشی است و به اطلاعات واقعی A.U.R.A متصل نیست.</footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body></html>
