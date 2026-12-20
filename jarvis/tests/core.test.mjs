@@ -248,9 +248,10 @@ test('unknown permission policies are denied by default',async()=>{
 test('Jarvis chat messages retain natural height in a long scrolling conversation',async()=>{
  const {readFile}=await import('node:fs/promises');
  const css=await readFile(new URL('../../styles.css',import.meta.url),'utf8');
- const rules=css.match(/body\\[data-theme\\]\\[data-theme-mode\\] \\.bubble\\{[^}]*\\}/g)||[];
- const rule=rules.find(item=>/flex\\s*:\\s*0\\s+0\\s+auto/.test(item));
+ const rules=css.split('body[data-theme][data-theme-mode] .bubble{').slice(1)
+  .map(block=>block.slice(0,block.indexOf('}')));
+ const rule=rules.find(item=>item.includes('flex:0 0 auto'));
  assert.ok(rule,'a non-shrinking Jarvis bubble rule must exist');
- assert.match(rule,/flex-shrink\\s*:\\s*0/);
- assert.match(rule,/overflow\\s*:\\s*visible/);
+ assert.ok(rule.includes('flex-shrink:0'));
+ assert.ok(rule.includes('overflow:visible'));
 });
