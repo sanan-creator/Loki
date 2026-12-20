@@ -1604,7 +1604,7 @@
         </div>
         <div id="jarvisStatus" class="assistant-status" role="status">${text('در حال آماده‌سازی دستیار…','Preparing assistant…')}</div>
         <div class="chat-log" id="chatLog" aria-live="polite">
-          <div class="bubble bot">${text('سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\\nدرخواستت را بنویس تا شروع کنیم.','Hello! I’m Jarvis, A.U.R.A’s smart assistant.\\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\\nWrite your request to get started.')}</div>
+          <div class="bubble bot">${text('سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\\nدرخواستت را بنویس تا شروع کنیم.','Hello! I’m Jarvis, A.U.R.A’s smart assistant.\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\\nWrite your request to get started.')}</div>
         </div>
         <div id="jarvisPending" class="jarvis-pending" hidden></div>
         <form class="chat-form" id="chatForm">
@@ -1742,13 +1742,13 @@
       bubble.textContent = entry.content;
       log.appendChild(bubble);
     }
-    const introKey = 'aura_jarvis_intro_seen_v1';
+    const introKey = 'aura_jarvis_intro_seen_v1:' + (cloudUser?.uid || 'local');
     let introSeen = false;
     try { introSeen = localStorage.getItem(introKey) === '1'; } catch {}
     if (!introSeen) {
       const intro = text(
-        'سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\\nدرخواستت را بنویس تا شروع کنیم.',
-        'Hello! I’m Jarvis, A.U.R.A’s smart assistant.\\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\\nWrite your request to get started.'
+        'سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\nدرخواستت را بنویس تا شروع کنیم.',
+        'Hello! I’m Jarvis, A.U.R.A’s smart assistant.\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\nWrite your request to get started.'
       );
       engine.memory.add('assistant', intro, {source:'welcome'});
       const welcomeBubble = document.createElement('div');
@@ -3611,19 +3611,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   });
 
   $('#page').addEventListener('submit',async e=>{
-    if (e.target.id==='chatForm') {
-      e.preventDefault();
-
-      const input = $('#chatInput').value.trim();
-
-      if (input) {
-        $('#chatInput').value = '';
-        assistantSend(input);
-      }
-
-      return;
-    }
-
     if (e.target.id==='lokiAuthForm') {
       e.preventDefault();
 
