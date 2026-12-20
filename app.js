@@ -1604,7 +1604,7 @@
         </div>
         <div id="jarvisStatus" class="assistant-status" role="status">${text('در حال آماده‌سازی دستیار…','Preparing assistant…')}</div>
         <div class="chat-log" id="chatLog" aria-live="polite">
-          <div class="bubble bot">${text('سلام! می‌توانم تسک‌ها و روتین‌های واقعی همین فضای A.U.R.A را بررسی کنم. هر تغییری فقط پس از تأیید تو انجام می‌شود.','Hello! I can review the real tasks and routines in this A.U.R.A workspace. Changes are only applied after your confirmation.')}</div>
+          <div class="bubble bot">${text('سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\\nدرخواستت را بنویس تا شروع کنیم.','Hello! I’m Jarvis, A.U.R.A’s smart assistant.\\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\\nWrite your request to get started.')}</div>
         </div>
         <div id="jarvisPending" class="jarvis-pending" hidden></div>
         <form class="chat-form" id="chatForm">
@@ -1735,16 +1735,29 @@
     }
     const engine = await jarvisRuntimePromise;
     const savedConversation = engine.memory.getAll();
-    if (savedConversation.length) {
-      log.replaceChildren();
-      for (const entry of savedConversation) {
-        const bubble = document.createElement('div');
-        bubble.className = 'bubble ' + (entry.role === 'user' ? 'user' : 'bot');
-        bubble.textContent = entry.content;
-        log.appendChild(bubble);
-      }
-      log.scrollTop = log.scrollHeight;
+    log.replaceChildren();
+    for (const entry of savedConversation) {
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble ' + (entry.role === 'user' ? 'user' : 'bot');
+      bubble.textContent = entry.content;
+      log.appendChild(bubble);
     }
+    const introKey = 'aura_jarvis_intro_seen_v1';
+    let introSeen = false;
+    try { introSeen = localStorage.getItem(introKey) === '1'; } catch {}
+    if (!introSeen) {
+      const intro = text(
+        'سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\\nدرخواستت را بنویس تا شروع کنیم.',
+        'Hello! I’m Jarvis, A.U.R.A’s smart assistant.\\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\\nWrite your request to get started.'
+      );
+      engine.memory.add('assistant', intro, {source:'welcome'});
+      const welcomeBubble = document.createElement('div');
+      welcomeBubble.className = 'bubble bot';
+      welcomeBubble.textContent = intro;
+      log.appendChild(welcomeBubble);
+      try { localStorage.setItem(introKey, '1'); } catch {}
+    }
+    log.scrollTop = log.scrollHeight;
     const status = $('#jarvisStatus');
     if (status) status.textContent = text(
       cloudUser ? 'به فضای کاری حساب واردشده متصل است؛ پردازش پایه فعال است.' : 'به فضای کاری محلی این دستگاه متصل است؛ برای همگام‌سازی ابری وارد حساب شو.',
