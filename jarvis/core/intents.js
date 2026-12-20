@@ -34,7 +34,8 @@ export function parseIntent(message, now=new Date()) {
     || raw.match(/^(?:یادم بنداز|یادآوری کن|باید|لازمه)\s+(.+)$/i)
     || raw.match(/^(?:برای\s+)?(.+?)\s+(?:را\s+)?(?:برنامه.?ریزی کن|ثبت کن|اضافه کن)(?:\s+ساعت\s*\d{1,2}[:٫]\d{2})?$/i);
   if(create){
-    const payload=parseTaskDetails(create[1],now);
+    const detailsSource=/(?:برنامه.?ریزی کن|به عنوان تسک ثبت کن)/i.test(raw)?raw:create[1];
+    const payload=parseTaskDetails(detailsSource,now);
     if(!payload.title)return {type:'clarify',reply:'عنوان تسک را متوجه نشدم. لطفاً نام کاری را که باید ثبت شود واضح‌تر بنویس.'};
     return {type:'task.create',payload};
   }
@@ -55,9 +56,11 @@ function parseTaskDetails(raw,now){
   else if(/ورزش|تمرین|باشگاه|سلامت|پزشک/.test(source))category='health';
   else if(/کار|پروژه|جلسه|شغل/.test(source))category='work';
   title=title
-    .replace(/پس.?فردا|فردا|امروز/g,'').replace(/^برای\s+/,'').replace(/\s+را$/,'')
+    .replace(/پس.?فردا|فردا|امروز/g,'').replace(/^برای\s+/,'')
     .replace(/اولویت بالا|مهم|ضروری/g,'')
     .replace(/(?:ساعت\s*)?\d{1,2}[:٫]\d{2}/,'')
+    .replace(/برنامه.?ریزی کن|به عنوان تسک ثبت کن|ثبت کن|اضافه کن/g,'')
+    .replace(/\s+را$/,'')
     .replace(/(?:برای|در)\s*$/,'')
     .replace(/[,،؛;]+$/,'')
     .trim();
