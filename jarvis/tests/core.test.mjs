@@ -284,3 +284,10 @@ test('analysis reports the local calendar date without UTC day rollover',()=>{
  const a=analyzeWorkspace([{id:'1',title:'الف',date:'2026-12-20',time:'10:00'},{id:'2',title:'ب',date:'2026-12-20',time:'10:00'}],[],now);
  assert.equal(a.conflicts[0].date, '2026-12-20');
 });
+
+test('rejects invalid routine creation times instead of silently changing them',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const result=await a.createRoutine({title:'ورزش',time:'27:00'});
+ assert.equal(result.ok,false);
+ assert.equal(result.error.code,'VALIDATION');
+});
