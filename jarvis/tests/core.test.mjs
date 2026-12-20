@@ -47,3 +47,26 @@ test('AI outage falls back to deterministic parser and is disclosed',async()=>{
  assert.match(r.text,/اتصال به هوش مصنوعی برقرار نشد/);
  assert.equal(r.pending,true);
 });
+
+test('offline parser understands everyday Persian task requests',()=>{
+ const a=parseIntent('برای فردا فیزیک را برنامه ریزی کن ساعت ۱۸:۳۰',fixed());
+ assert.equal(a.type,'task.create');
+ assert.equal(a.payload.date,'2026-12-21');
+ assert.equal(a.payload.time,'18:30');
+ assert.match(a.payload.title,/فیزیک/);
+});
+test('offline parser uses local calendar date rather than UTC date',()=>{
+ const now=new Date(2026,11,20,23,30);
+ const a=parseIntent('برای فردا مطالعه را ثبت کن',now);
+ assert.equal(a.payload.date,'2026-12-21');
+});
+test('offline parser recognizes study and health categories',()=>{
+ assert.equal(parseIntent('تسک جدید بساز: مطالعه زیست فردا',fixed()).payload.category,'study');
+ assert.equal(parseIntent('ثبت کن تمرین باشگاه امروز',fixed()).payload.category,'health');
+});
+test('unknown requests receive clear free-mode capabilities',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const e=new JarvisEngine({adapter:a,clock:fixed,memory:{add(){},recent(){return []}}});
+ const r=await e.respond('یک سوال نامرتبط');
+ assert.match(r.text,/حالت رایگان و داخلی/);
+});
