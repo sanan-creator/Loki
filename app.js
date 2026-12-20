@@ -1618,8 +1618,15 @@
 
   let jarvisRuntimePromise = null;
   let jarvisEngineInstance = null;
+  let jarvisWorkspaceIdentity = null;
 
   async function initializeJarvisWorkspace() {
+    const workspaceIdentity = cloudUser?.uid || 'local';
+    if (jarvisWorkspaceIdentity !== workspaceIdentity) {
+      jarvisWorkspaceIdentity = workspaceIdentity;
+      jarvisRuntimePromise = null;
+      jarvisEngineInstance = null;
+    }
     const log = $('#chatLog');
     const form = $('#chatForm');
     if (!log || !form) return;
@@ -1728,7 +1735,7 @@
             'This is a sensitive action and cannot be automatically undone. Confirm again?\\n'+action+' · '+(payload?.title || '')
           ))
         });
-        const memory = new memoryModule.ConversationMemory({key:'aura_jarvis_memory_v1',limit:60});
+        const memory = new memoryModule.ConversationMemory({key:'aura_jarvis_memory_v1:' + workspaceIdentity,limit:60});
         jarvisEngineInstance = new engineModule.JarvisEngine({adapter,permissions,memory});
         return jarvisEngineInstance;
       });
@@ -1742,7 +1749,7 @@
       bubble.textContent = entry.content;
       log.appendChild(bubble);
     }
-    const introKey = 'aura_jarvis_intro_seen_v1:' + (cloudUser?.uid || 'local');
+    const introKey = 'aura_jarvis_intro_seen_v1:' + workspaceIdentity;
     let introSeen = false;
     try { introSeen = localStorage.getItem(introKey) === '1'; } catch {}
     if (!introSeen) {
