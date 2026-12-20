@@ -17,3 +17,33 @@ test('host adapter validates bridge contract',()=>{assert.throws(()=>new AuraHos
 test('host adapter wraps host errors',async()=>{const names=['listTasks','listRoutines','createTask','updateTask','completeTask','deleteTask','createRoutine','updateRoutine','deleteRoutine'];const host=Object.fromEntries(names.map(n=>[n,async()=>{throw new Error('offline')} ]));const a=new AuraHostAdapter(host);const r=await a.listTasks();assert.equal(r.ok,false);assert.equal(r.error.code,'HOST_ERROR');});
 test('parses routine creation and task update commands',()=>{assert.equal(parseIntent('روتین جدید بساز: مطالعه روزانه',fixed()).type,'routine.create');assert.equal(parseIntent('ویرایش کن مطالعه به مطالعه فردا ساعت ۱۹:۰۰',fixed()).type,'task.update');});
 test('approved routine creation works',async()=>{const a=new InMemoryAuraAdapter();const p=new PermissionManager({confirm:async()=>true});const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){}}});const proposal=await e.respond('روتین جدید بساز: مطالعه روزانه');assert.equal(proposal.pending,true);const done=await e.confirm(proposal.confirmation.id);assert.match(done.text,/روتین ساخته شد/);assert.equal((await a.listRoutines()).data.length,1);});
+
+test('AI task proposal still requires confirmation before mutation',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const p=new PermissionManager({confirm:async()=>true});
+ const ai={interpret:async()=>({kind:'task.create',reply:'',query:'',payload:{title:'مرور فیزیک',description:'',date:'',time:'',priority:'normal',category:'study'},patch:{title:'',date:'',time:'',priority:''}})};
+ const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){}},ai});
+ const proposal=await e.respond('برای فردا فیزیک را برنامه‌ریزی کن');
+ assert.equal(proposal.pending,true);
+ assert.equal((await a.listTasks()).data.length,0);
+ const done=await e.confirm(proposal.confirmation.id);
+ assert.match(done.text,/موفقیت/);
+ assert.equal((await a.listTasks()).data.length,1);
+});
+test('AI general chat is answered without workspace mutation',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const ai={interpret:async()=>({kind:'chat',reply:'سلام، در خدمتم.'})};
+ const e=new JarvisEngine({adapter:a,permissions:new PermissionManager(),clock:fixed,memory:{add(){}},ai});
+ const r=await e.respond('سلام جارویس');
+ assert.equal(r.text,'سلام، در خدمتم.');
+ assert.equal((await a.listTasks()).data.length,0);
+});
+test('AI outage falls back to deterministic parser and is disclosed',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const ai={interpret:async()=>{throw new Error('offline');}};
+ const e=new JarvisEngine({adapter:a,permissions:new PermissionManager({confirm:async()=>true}),clock:fixed,memory:{add(){}},ai});
+ const r=await e.respond('تسک جدید بساز: تست');
+ assert.equal(r.aiFallback,true);
+ assert.match(r.text,/اتصال به هوش مصنوعی برقرار نشد/);
+ assert.equal(r.pending,true);
+});
