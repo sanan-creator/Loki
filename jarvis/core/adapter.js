@@ -25,7 +25,7 @@ export class InMemoryAuraAdapter {
 export class AuraHostAdapter {
   constructor(host) {
     const required=['listTasks','listRoutines','createTask','updateTask','completeTask','deleteTask','createRoutine','updateRoutine','deleteRoutine'];
-    if (!host || required.some(k=>typeof host[k]!=='function')) throw new TypeError("A.U.R.A bridge must implement: ${required.join(', ')}");
+    if (!host || required.some(k=>typeof host[k]!=='function')) throw new TypeError('A.U.R.A bridge must implement: ' + required.join(', '));
     this.host=host;
   }
   async call(name,...args) { try { const value=await this.host[name](...args); if(value?.ok===false)return value; return resultOk(value?.ok===true && 'data' in value ? value.data : value); } catch(e) { return resultError('HOST_ERROR',e?.message||'خطا در ارتباط با A.U.R.A'); } }
