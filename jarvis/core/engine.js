@@ -47,7 +47,7 @@ export class JarvisEngine {
       case 'task.list': response=await this.listTasks();break;
       case 'routine.list': response=await this.listRoutines();break;
       case 'calendar.read': response=await this.readCalendar();break;
-      case 'routine.create': response=await this.propose('routine.create',intent.payload,`این روتین ساخته شود؟\\nعنوان: «${intent.payload.title}»\\nزمان: ${intent.payload.time||'09:00'}\\nتکرار: ${intent.payload.repeat==='weekly'?'هفتگی':intent.payload.repeat==='monthly'?'ماهانه':'هر روز'}${intent.payload.weekdays?.length?'\\nروزها: '+intent.payload.weekdays.join('، '):''}`);break;
+      case 'routine.create': response=await this.propose('routine.create',intent.payload,`این روتین ساخته شود؟\nعنوان: «${intent.payload.title}»\nزمان: ${intent.payload.time||'09:00'}\nتکرار: ${intent.payload.repeat==='weekly'?'هفتگی':intent.payload.repeat==='monthly'?'ماهانه':'هر روز'}${intent.payload.weekdays?.length?'\nروزها: '+intent.payload.weekdays.join('، '):''}`);break;
       case 'routine.delete': response=await this.proposeRoutineDelete(intent.query);break;
       case 'routine.update': response=await this.proposeRoutineUpdate(intent.query,intent.patch);break;
       case 'task.update': response=await this.proposeTaskUpdate(intent.query,intent.patch);break;
@@ -57,7 +57,7 @@ export class JarvisEngine {
       case 'task.delete': response=await this.proposeByQuery('task.delete',intent.query);break;
       default: response={text:'متوجه درخواستت نشدم. می‌توانم تسک‌ها و روتین‌ها را فهرست کنم، برنامه را تحلیل کنم یا با تأیید تو تسک بسازم و تکمیل یا حذف کنم.'};
     }
-    if (aiFallback) { response.text='اتصال به هوش مصنوعی برقرار نشد؛ فعلاً از حالت پایه استفاده می‌کنم.\\n'+(response.text||''); response.aiFallback=true; }
+    if (aiFallback) { response.text='اتصال به هوش مصنوعی برقرار نشد؛ فعلاً از حالت پایه استفاده می‌کنم.\n'+(response.text||''); response.aiFallback=true; }
     this.memory.add('assistant',response.text||'درخواست پردازش شد.',{intent:intent.type,status:response.pending?'pending':'complete'});
     return response;
   }
@@ -75,7 +75,7 @@ export class JarvisEngine {
       case 'calendar.read': return { type:'calendar.read' };
       case 'analysis': return { type:'analysis' };
       case 'task.create': return { type:'task.create', payload:{ title:cleanText(payload.title), description:cleanText(payload.description), date:cleanText(payload.date), time:cleanText(payload.time), priority:['low','normal','high'].includes(payload.priority)?payload.priority:'normal', category:cleanText(payload.category)||'personal' } };
-      case 'routine.create': return { type:'routine.create', payload:{ title:cleanText(payload.title), category:cleanText(payload.category)||'personal', time:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(payload.time)?payload.time:'09:00', repeat:['daily','weekly','monthly'].includes(payload.repeat)?payload.repeat:'daily', weekdays:Array.isArray(payload.weekdays)?payload.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6):[], weekday:Number.isInteger(Number(payload.weekday))?Number(payload.weekday):new Date().getDay(), monthDay:Number.isInteger(Number(payload.monthDay))?Math.min(31,Math.max(1,Number(payload.monthDay))):1, monthlyMode:['firstDay','lastDay','specificDay'].includes(payload.monthlyMode)?payload.monthlyMode:'specificDay', monthlyPolicy:payload.monthlyPolicy==='firstDay'?'firstDay':'lastDay', confirm:!!payload.confirm } };
+      case 'routine.create': return { type:'routine.create', payload:{ title:cleanText(payload.title), category:cleanText(payload.category)||'personal', time:/^([01]\d|2[0-3]):[0-5]\d$/.test(payload.time)?payload.time:'09:00', repeat:['daily','weekly','monthly'].includes(payload.repeat)?payload.repeat:'daily', weekdays:Array.isArray(payload.weekdays)?payload.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6):[], weekday:Number.isInteger(Number(payload.weekday))?Number(payload.weekday):this.clock().getDay(), monthDay:Number.isInteger(Number(payload.monthDay))?Math.min(31,Math.max(1,Number(payload.monthDay))):1, monthlyMode:['firstDay','lastDay','specificDay'].includes(payload.monthlyMode)?payload.monthlyMode:'specificDay', monthlyPolicy:payload.monthlyPolicy==='firstDay'?'firstDay':'lastDay', confirm:!!payload.confirm } };
       case 'task.complete':
       case 'task.delete':
       case 'routine.delete':
@@ -83,9 +83,10 @@ export class JarvisEngine {
         return { type:value.kind, query };
       case 'routine.update': {
         if (!query) return { type:'clarify', reply:cleanText(value.reply)||'عنوان روتین موردنظر را مشخص کن.' };
-        const repeat=['daily','weekly','monthly'].includes(patch.repeat)?patch.repeat:'';
         const weekdays=Array.isArray(patch.weekdays)?[...new Set(patch.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))]:undefined;
-        return {type:'routine.update',query,patch:{...(repeat?{repeat}:{}),...(weekdays?{weekdays}:{}),...(patch.time?{time:cleanText(patch.time)}:{}),...(patch.monthlyMode?{monthlyMode:patch.monthlyMode}:{}),...(patch.monthDay?{monthDay:Number(patch.monthDay)}:{})}};
+        const repeat=['daily','weekly','monthly'].includes(patch.repeat)?patch.repeat:(weekdays?'weekly':'');
+        const monthlyMode=['firstDay','lastDay','specificDay'].includes(patch.monthlyMode)?patch.monthlyMode:'';
+        return {type:'routine.update',query,patch:{...(repeat?{repeat}:{}),...(weekdays?{weekdays}:{}),...(patch.time?{time:cleanText(patch.time)}:{}),...(monthlyMode?{monthlyMode}:{}),...(patch.monthDay!==undefined?{monthDay:Number(patch.monthDay)}:{})}};
       }
       case 'task.update':
         if (!query) return { type:'clarify', reply:cleanText(value.reply)||'عنوان تسک موردنظر را مشخص کن.' };
@@ -106,9 +107,11 @@ export class JarvisEngine {
     const matches=r.data.filter(x=>cleanText(x.title||x.name).toLowerCase().includes(q)||q.includes(cleanText(x.title||x.name).toLowerCase()));
     if(matches.length!==1)return {text:matches.length?'چند روتین مشابه پیدا شد؛ نام دقیق‌تری بگو.':'روتین موردنظر پیدا نشد.'};
     const item=matches[0],next={...patch};
-    const repeat=next.repeat||item.repeat||'daily';
+    const repeat=next.repeat||(Array.isArray(next.weekdays)?'weekly':item.repeat||'daily');
+    if(Array.isArray(next.weekdays)&&!next.repeat)next.repeat='weekly';
     const weekdays=Array.isArray(next.weekdays)?next.weekdays:item.weekdays||[];
     if(repeat==='weekly'&&!weekdays.length)return {text:'برای روتین هفتگی، روزهای هفته را هم مشخص کن.'};
+    if(repeat!=='weekly'&&next.repeat)next.weekdays=[];
     if(next.repeat==='daily')next.weekdays=[];
     const dayNames=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
     let schedule=repeat==='weekly'?'هفتگی، روزهای '+weekdays.map(d=>dayNames[d]).join(' و '):repeat==='monthly'?'ماهانه':'هر روز';
