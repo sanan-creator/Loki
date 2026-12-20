@@ -30,15 +30,17 @@ export function parseIntent(message, now=new Date()) {
       return {type:'clarify',reply:'روتین را هفتگی می‌کنم؛ اما روزهای هفته را هم مشخص کن، مثلاً شنبه و یکشنبه.'};
     return {type:'routine.update',query:routineUpdate.query,patch:routineUpdate.patch};
   }
-  const routineDelete=raw.match(/^روتین\s+(.+?)\s+(?:را\s+)?(?:حذف کن|پاک کن)$/i);
+  const routineDelete=raw.match(/^روتین\s+(.+?)\s+(?:(?:را|رو)\s+)?(?:حذف کن|پاک کن)$/i);
   if(routineDelete)return {type:'routine.delete',query:routineDelete[1]};
 
   const update=raw.match(/^(?:ویرایش کن|تغییر بده|اصلاح کن)\s+(.+?)\s+(?:به|و)\s+(.+)$/i);
   if(update)return {type:'task.update',query:update[1],patch:parseTaskDetails(update[2],now)};
 
-  const complete=raw.match(/^(?:تکمیل کن|انجامش بده|علامت بزن|انجام شد)\s+(.+)$/i);
+  const complete=raw.match(/^(?:تکمیل کن|انجامش بده|علامت بزن|انجام شد)\s+(.+)$/i)
+    || raw.match(/^(?:تسک\s+)?(.+?)\s+(?:را|رو)\s*(?:تکمیل کن|انجام بده|علامت بزن)$/i);
   if(complete)return {type:'task.complete',query:complete[1].replace(/\s+(?:را)?\s*$/, '')};
-  const remove=raw.match(/^(?:حذف کن|پاک کن|حذف)\s+(.+)$/i);
+  const remove=raw.match(/^(?:حذف کن|پاک کن|حذف)\s+(.+)$/i)
+    || raw.match(/^(?:تسک\s+)?(.+?)\s+(?:را|رو)\s*(?:حذف کن|پاک کن)$/i);
   if(remove)return {type:'task.delete',query:remove[1].replace(/\s+(?:را)?\s*$/, '')};
 
   const create=raw.match(/^(?:یک\s+)?(?:تسک|کار|وظیفه)\s+(?:جدید\s+)?(?:بساز|ایجاد کن|اضافه کن|ثبت کن)\s*[:：-]?\s*(.+)$/i)
