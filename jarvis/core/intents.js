@@ -65,7 +65,7 @@ function parseRoutineDetails(raw){
   }
   const weekdayNames=[
     [/یکشنبه|يکشنبه|sunday/,'0'],[/دوشنبه|monday/,'1'],[/سه.?شنبه|tuesday/,'2'],
-    [/چهارشنبه|wednesday/,'3'],[/پنجشنبه|thursday/,'4'],[/جمعه|friday/,'5'],[/(?:^|[\\s،,])شنبه(?:$|[\\s،,])|saturday/,'6']
+    [/چهارشنبه|wednesday/,'3'],[/پنجشنبه|thursday/,'4'],[/جمعه|friday/,'5'],[/(?:^|[\s،,])شنبه(?:$|[\s،,])|saturday/,'6']
   ];
   const weekdays=weekdayNames.filter(([re])=>re.test(source.toLowerCase())).map(([,day])=>Number(day));
   let repeat='daily', monthlyMode='specificDay', monthDay=1;
