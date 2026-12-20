@@ -1777,7 +1777,6 @@
                 const result = await engine.confirm(response.confirmation.id);
                 addBubble('bot',result.text);
                 pending.hidden = true;
-                render();
               } catch (error) {
                 addBubble('bot',error?.message || text('عملیات انجام نشد.','The action could not be completed.'));
                 approve.disabled = false;
