@@ -356,3 +356,11 @@ test('conversation memory preserves multiline assistant responses',()=>{
  const restored=new ConversationMemory({storage,key:'test',limit:20});
  assert.equal(restored.getAll()[0].content,'گزارش برنامه:\n• تسک‌های باز: ۲\n• عقب‌افتاده: ۱');
 });
+test('recognizes Persian greetings followed by a name or short phrase',()=>{
+ assert.equal(parseIntent('سلام جارویس',fixed()).type,'greeting');
+ assert.equal(parseIntent('درود، خوبی؟',fixed()).type,'greeting');
+});
+test('recognizes Persian help requests with follow-up words',()=>{
+ assert.equal(parseIntent('کمک کن',fixed()).type,'help');
+ assert.equal(parseIntent('راهنما لطفاً',fixed()).type,'help');
+});
