@@ -14,6 +14,21 @@ This directory contains the Jarvis engine, an isolated demo, and optional API ex
 - In-memory adapter and sample data for isolated demonstration.
 - Automated Node tests for validation, permissions, task/routine parsing and editing, analysis, host bridge errors, and one-time confirmations.
 
+
+## Persian command examples
+
+The deterministic free mode supports these command patterns (wording can vary, but keep the target clear):
+
+- **Read:** «تسک‌های من را نشان بده»، «روتین‌های من را نشان بده»، «برنامه امروز را نشان بده»، «برنامه‌ام را تحلیل کن»، «کارهای عقب‌افتاده را پیدا کن».
+- **Create a task:** «برای فردا مطالعه فیزیک را ساعت ۱۸:۰۰ ثبت کن» or «تسک جدید بساز: مرور فصل اول فردا ساعت ۱۸:۳۰».
+- **Edit a task:** «ویرایش کن مطالعه به مطالعه فردا ساعت ۱۹:۰۰».
+- **Complete / delete a task:** «تسک مطالعه را تکمیل کن»، «تسک مطالعه را حذف کن».
+- **Create a routine:** «روتین جدید بساز: ورزش شنبه و دوشنبه ساعت ۰۷:۳۰».
+- **Edit a routine:** «روتین ورزش رو به هفتگی تغییر بده و فقط روزهای شنبه و یکشنبه»، «روتین ورزش رو فقط شنبه و یکشنبه کن»، «روتین ورزش رو ساعت ۱۰am کن»، «روتین ورزش رو روزانه کن».
+- **Delete a routine:** «روتین ورزش رو حذف کن».
+
+Every change is previewed before execution. Task and routine deletion use the stronger confirmation path. If a name matches multiple records, Jarvis asks for a more specific name rather than guessing.
+
 ## Free-first operation (no API purchase required)
 
 The integrated Jarvis in the A.U.R.A app does not call OpenAI or any paid AI API. Its default engine is local deterministic JavaScript: Persian/English digit normalization, natural-command patterns, task/routine lookup, workspace analysis, overdue detection, exact-time conflict detection, and confirmation-gated actions. It works without an API key, paid account, external AI service, or separate AI Worker.
