@@ -33,12 +33,19 @@ export class InMemoryAuraAdapter {
   async updateRoutine(id,patch) {
     const i=this.routines.findIndex(x=>x.id===id);
     if(i<0)return resultError('NOT_FOUND','روتین پیدا نشد.');
+    if(patch.repeat&&!['daily','weekly','monthly'].includes(patch.repeat))return resultError('VALIDATION','نوع تکرار روتین معتبر نیست.');
     if(patch.time&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(patch.time))return resultError('VALIDATION','ساعت روتین معتبر نیست.');
     if(patch.monthlyMode&&!['firstDay','lastDay','specificDay'].includes(patch.monthlyMode))return resultError('VALIDATION','نوع تکرار ماهانه معتبر نیست.');
     if(patch.monthDay!==undefined&&(!Number.isInteger(Number(patch.monthDay))||Number(patch.monthDay)<1||Number(patch.monthDay)>31))return resultError('VALIDATION','روز ماه باید بین ۱ تا ۳۱ باشد.');
+    if(patch.weekdays!==undefined&&(!Array.isArray(patch.weekdays)||patch.weekdays.some(day=>!Number.isInteger(Number(day))||Number(day)<0||Number(day)>6)))return resultError('VALIDATION','روزهای هفته معتبر نیستند.');
     const next={...this.routines[i],...clone(patch)};
-    if(patch.repeat==='weekly'){next.weekdays=[...new Set((patch.weekdays||[]).map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))];if(!next.weekdays.length)return resultError('VALIDATION','برای روتین هفتگی حداقل یک روز انتخاب کن.');next.weekday=next.weekdays[0];}
-    if(patch.repeat==='daily')next.weekdays=[];
+    if(Array.isArray(patch.weekdays)&&!patch.repeat)next.repeat='weekly';
+    if(next.repeat==='weekly'){
+      next.weekdays=[...new Set((Array.isArray(patch.weekdays)?patch.weekdays:(next.weekdays||[])).map(Number))];
+      if(!next.weekdays.length)return resultError('VALIDATION','برای روتین هفتگی حداقل یک روز انتخاب کن.');
+      next.weekday=next.weekdays[0];
+    }
+    if(next.repeat!=='weekly')next.weekdays=[];
     this.routines[i]=next;this.revision++;return resultOk(clone(next));
   }
   async deleteRoutine(id) { const i=this.routines.findIndex(x=>x.id===id);if(i<0)return resultError('NOT_FOUND','روتین پیدا نشد.');const [r]=this.routines.splice(i,1);this.revision++;return resultOk(clone(r)); }
