@@ -6,6 +6,8 @@ on:
       - "jarvis/**"
     paths:
       - "jarvis/**"
+      - "app.js"
+      - "styles.css"
       - ".github/workflows/jarvis-validation.yml"
   pull_request:
     paths:
@@ -27,6 +29,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check host application syntax
+        run: node --check app.js
       - name: Run Jarvis tests
         working-directory: jarvis
         run: npm test
