@@ -4,14 +4,14 @@ This directory contains the Jarvis engine, an isolated demo, and optional API ex
 
 ## Current capabilities
 
-- Persian-first chat interface with Persian/English digit normalization.
+- Persian-first responsive chat interface with Persian/English digit normalization, quick request chips, distinct message roles, and theme-aware styling for all five A.U.R.A themes in light and dark modes.
 - Read task/routine listing and workspace analysis against the signed-in A.U.R.A workspace when opened from the integrated branch.
 - Detection of overdue tasks, today's tasks, high-priority tasks, undated tasks, and exact same-time collisions.
-- Task creation, editing, completion, and deletion with confirmation; deletion uses a stronger confirmation policy. Routine creation/deletion are also confirmation-gated.
+- Task creation, editing, completion, and deletion with confirmation; deletion uses a stronger confirmation policy. Routine creation, schedule/time/day editing, and deletion are also confirmation-gated.
 - Bounded local conversation history with graceful fallback when browser storage is unavailable.
 - Explicit adapter boundary. Only the host adapter touches app data, and it calls the app's established persist() path.
 - In-memory adapter and sample data for isolated demonstration.
-- Automated Node tests for validation, permissions, parsing, analysis, host bridge errors, and one-time confirmations.
+- Automated Node tests for validation, permissions, task/routine parsing and editing, analysis, host bridge errors, and one-time confirmations.
 
 ## Free-first operation (no API purchase required)
 
