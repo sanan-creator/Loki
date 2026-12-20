@@ -5,6 +5,7 @@ import { PermissionManager } from '../core/permissions.js';
 import { analyzeWorkspace } from '../core/analysis.js';
 import { parseIntent } from '../core/intents.js';
 import { JarvisEngine } from '../core/engine.js';
+import { ConversationMemory } from '../core/memory.js';
 
 const fixed=()=>new Date('2026-12-20T12:00:00');
 test('creates and lists a task',async()=>{const a=new InMemoryAuraAdapter();const r=await a.createTask({title:'مطالعه'});assert.equal(r.ok,true);assert.equal((await a.listTasks()).data.length,1);});
@@ -346,4 +347,12 @@ test('host application guards Jarvis operations against account switching',async
  assert.match(app,/const assertActiveWorkspace = \(\) =>/);
  assert.match(app,/jarvisWorkspaceIdentity !== requestWorkspaceIdentity/);
  assert.match(app,/const activeEngine = jarvisEngineInstance \|\| await jarvisRuntimePromise/);
+});
+test('conversation memory preserves multiline assistant responses',()=>{
+ const storage={value:null,getItem(){return this.value;},setItem(_key,value){this.value=value;}};
+ const memory=new ConversationMemory({storage,key:'test',limit:20});
+ memory.add('assistant','گزارش برنامه:\n• تسک‌های باز: ۲\n• عقب‌افتاده: ۱');
+ assert.equal(memory.getAll()[0].content,'گزارش برنامه:\n• تسک‌های باز: ۲\n• عقب‌افتاده: ۱');
+ const restored=new ConversationMemory({storage,key:'test',limit:20});
+ assert.equal(restored.getAll()[0].content,'گزارش برنامه:\n• تسک‌های باز: ۲\n• عقب‌افتاده: ۱');
 });
