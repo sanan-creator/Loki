@@ -364,3 +364,34 @@ test('recognizes Persian help requests with follow-up words',()=>{
  assert.equal(parseIntent('کمک کن',fixed()).type,'help');
  assert.equal(parseIntent('راهنما لطفاً',fixed()).type,'help');
 });
+test('parses natural Persian task priority edits',()=>{
+ const result=parseIntent('اولویت تسک مطالعه رو بالا ببر',fixed());
+ assert.equal(result.type,'task.update');
+ assert.equal(result.query,'مطالعه');
+ assert.equal(result.patch.priority,'high');
+});
+test('parses natural Persian task time and date edits',()=>{
+ const time=parseIntent('تسک مطالعه رو ساعت ۱۸:۳۰ کن',fixed());
+ const date=parseIntent('تسک مطالعه رو برای فردا ساعت ۱۹:۰۰ تنظیم کن',fixed());
+ assert.equal(time.patch.time,'18:30');
+ assert.equal(date.patch.date,'2026-12-21');
+ assert.equal(date.patch.time,'19:00');
+});
+test('rejects invalid time in a natural task edit before proposing a change',()=>{
+ const result=parseIntent('تسک مطالعه رو ساعت 27:80 کن',fixed());
+ assert.equal(result.type,'clarify');
+});
+test('approved task priority edit preserves the rest of the task',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createTask({title:'مطالعه',date:'2026-12-21',time:'18:00',priority:'normal',category:'study'});
+ const e=new JarvisEngine({adapter:a,permissions:new PermissionManager({confirm:async()=>true}),clock:fixed,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('اولویت تسک مطالعه رو بالا ببر');
+ assert.equal(proposal.pending,true);
+ const result=await e.confirm(proposal.confirmation.id);
+ assert.match(result.text,/تسک ویرایش شد/);
+ const saved=(await a.listTasks()).data[0];
+ assert.equal(saved.priority,'high');
+ assert.equal(saved.date,'2026-12-21');
+ assert.equal(saved.time,'18:00');
+ assert.equal(saved.category,'study');
+});
