@@ -140,3 +140,39 @@ test('routine update proposal and confirmation persist new weekly days',async()=
  assert.equal(saved.repeat,'weekly');
  assert.deepEqual(saved.weekdays,[0,6]);
 });
+
+
+test('parses routine weekday-only edit as weekly schedule',()=>{
+ const x=parseIntent('روتین ورزش رو فقط شنبه و یکشنبه کن',fixed());
+ assert.equal(x.type,'routine.update');
+ assert.equal(x.query,'ورزش');
+ assert.equal(x.patch.repeat,'weekly');
+ assert.deepEqual(x.patch.weekdays,[0,6]);
+});
+test('parses routine time-only edit with am/pm',()=>{
+ const x=parseIntent('روتین ورزش رو ساعت 10am کن',fixed());
+ assert.equal(x.type,'routine.update');
+ assert.equal(x.query,'ورزش');
+ assert.equal(x.patch.time,'10:00');
+ assert.equal(x.patch.repeat,undefined);
+});
+test('parses routine time-only edit with Persian afternoon marker',()=>{
+ const x=parseIntent('روتین مطالعه را ساعت ۷:۳۰ ب.ظ تنظیم کن',fixed());
+ assert.equal(x.type,'routine.update');
+ assert.equal(x.patch.time,'19:30');
+});
+test('routine edit proposal shows preserved cadence for time-only change',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createRoutine({title:'ورزش',repeat:'weekly',weekdays:[0,6],time:'09:00'});
+ const p=new PermissionManager({confirm:async()=>true});
+ const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('روتین ورزش رو ساعت 10am کن');
+ assert.match(proposal.text,/ساعت: 10:00/);
+ assert.match(proposal.text,/تأیید/);
+ const done=await e.confirm(proposal.confirmation.id);
+ assert.match(done.text,/روتین ویرایش شد/);
+ const saved=(await a.listRoutines()).data[0];
+ assert.equal(saved.repeat,'weekly');
+ assert.deepEqual(saved.weekdays,[0,6]);
+ assert.equal(saved.time,'10:00');
+});
