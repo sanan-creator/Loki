@@ -291,3 +291,17 @@ test('rejects invalid routine creation times instead of silently changing them',
  assert.equal(result.ok,false);
  assert.equal(result.error.code,'VALIDATION');
 });
+
+test('understands natural Persian task completion and deletion phrasing',()=>{
+ const complete=parseIntent('تسک مطالعه رو تکمیل کن',fixed());
+ const remove=parseIntent('تسک مطالعه را حذف کن',fixed());
+ assert.equal(complete.type,'task.complete');
+ assert.equal(complete.query,'مطالعه');
+ assert.equal(remove.type,'task.delete');
+ assert.equal(remove.query,'مطالعه');
+});
+test('understands colloquial routine deletion phrasing',()=>{
+ const result=parseIntent('روتین ورزش رو حذف کن',fixed());
+ assert.equal(result.type,'routine.delete');
+ assert.equal(result.query,'ورزش');
+});
