@@ -5,17 +5,42 @@ import { ConversationMemory } from './memory.js';
 import { cleanText, makeId } from './utils.js';
 
 export class JarvisEngine {
-  constructor({ adapter, permissions = new PermissionManager(), memory = new ConversationMemory(), clock = () => new Date() } = {}) {
+  constructor({ adapter, permissions = new PermissionManager(), memory = new ConversationMemory(), clock = () => new Date(), ai = null } = {}) {
     if(!adapter) throw new TypeError('An A.U.R.A adapter is required');
-    this.adapter=adapter;this.permissions=permissions;this.memory=memory;this.clock=clock;this.pending=new Map();
+    this.adapter=adapter;this.permissions=permissions;this.memory=memory;this.clock=clock;this.ai=ai;this.pending=new Map();
   }
   async respond(message) {
     const input=cleanText(message);
     if(!input)return {text:'پیامت خالی است. بگو چه کمکی از دستم برمی‌آید؟'};
     this.memory.add('user',input);
-    const intent=parseIntent(input,this.clock());
+    let intent;
+    let aiFallback = false;
+    if (this.ai) {
+      try {
+        const [taskResult, routineResult] = await Promise.all([this.adapter.listTasks(), this.adapter.listRoutines()]);
+        const workspace = {
+          tasks: taskResult.ok ? taskResult.data.slice(0,30).map(x => ({title:x.title,date:x.date||'',time:x.time||'',priority:x.priority||'normal',completed:!!(x.completed||x.done)})) : [],
+          routines: routineResult.ok ? routineResult.data.slice(0,20).map(x => ({title:x.title||x.name||''})) : []
+        };
+        const decision = await this.ai.interpret({
+          message: input,
+          history: this.memory.recent(8),
+          workspace,
+          now: this.clock().toISOString(),
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+        });
+        intent = this.intentFromAI(decision);
+      } catch (error) {
+        aiFallback = true;
+        intent = parseIntent(input,this.clock());
+      }
+    } else {
+      intent = parseIntent(input,this.clock());
+    }
     let response;
     switch(intent.type){
+      case 'chat': response={text:intent.reply||'در خدمتم. بگو چه کاری می‌توانم انجام بدهم.'};break;
+      case 'clarify': response={text:intent.reply||'برای اینکه درست انجام بدهم، کمی بیشتر توضیح می‌دهی؟'};break;
       case 'greeting': response={text:'سلام! من جارویس A.U.R.A هستم. می‌توانم تسک‌ها و روتین‌هایت را بررسی کنم، برنامه‌ات را تحلیل کنم و با تأیید تو تغییرات انجام بدهم.'};break;
       case 'help': response={text:'می‌توانی بگویی «تسک‌هایم را نشان بده»، «برنامه‌ام را تحلیل کن»، «یک تسک جدید بساز: مطالعه فردا ساعت ۱۸:۰۰» یا «انجام شد مطالعه». قبل از هر تغییری، تأیید می‌گیرم.'};break;
       case 'task.list': response=await this.listTasks();break;
@@ -30,8 +55,35 @@ export class JarvisEngine {
       case 'task.delete': response=await this.proposeByQuery('task.delete',intent.query);break;
       default: response={text:'متوجه درخواستت نشدم. می‌توانم تسک‌ها و روتین‌ها را فهرست کنم، برنامه را تحلیل کنم یا با تأیید تو تسک بسازم و تکمیل یا حذف کنم.'};
     }
+    if (aiFallback) { response.text='اتصال به هوش مصنوعی برقرار نشد؛ فعلاً از حالت پایه استفاده می‌کنم.\\n'+(response.text||''); response.aiFallback=true; }
     this.memory.add('assistant',response.text||'درخواست پردازش شد.',{intent:intent.type,status:response.pending?'pending':'complete'});
     return response;
+  }
+  intentFromAI(value) {
+    const allowed = new Set(['chat','clarify','task.list','routine.list','calendar.read','analysis','task.create','task.complete','task.delete','task.update','routine.create','routine.delete']);
+    if (!value || !allowed.has(value.kind)) throw new TypeError('Invalid Jarvis AI decision');
+    const payload = value.payload || {};
+    const patch = value.patch || {};
+    const query = cleanText(value.query || '');
+    switch (value.kind) {
+      case 'chat': return { type:'chat', reply:cleanText(value.reply || '') };
+      case 'clarify': return { type:'clarify', reply:cleanText(value.reply || '') };
+      case 'task.list': return { type:'task.list' };
+      case 'routine.list': return { type:'routine.list' };
+      case 'calendar.read': return { type:'calendar.read' };
+      case 'analysis': return { type:'analysis' };
+      case 'task.create': return { type:'task.create', payload:{ title:cleanText(payload.title), description:cleanText(payload.description), date:cleanText(payload.date), time:cleanText(payload.time), priority:['low','normal','high'].includes(payload.priority)?payload.priority:'normal', category:cleanText(payload.category)||'personal' } };
+      case 'routine.create': return { type:'routine.create', payload:{ title:cleanText(payload.title) } };
+      case 'task.complete':
+      case 'task.delete':
+      case 'routine.delete':
+        if (!query) return { type:'clarify', reply:cleanText(value.reply)||'عنوان موردنظر را مشخص کن.' };
+        return { type:value.kind, query };
+      case 'task.update':
+        if (!query) return { type:'clarify', reply:cleanText(value.reply)||'عنوان تسک موردنظر را مشخص کن.' };
+        return { type:'task.update', query, patch:{ title:cleanText(patch.title), date:cleanText(patch.date), time:cleanText(patch.time), priority:['low','normal','high'].includes(patch.priority)?patch.priority:'' } };
+      default: throw new TypeError('Unsupported Jarvis AI decision');
+    }
   }
   async listTasks(){const r=await this.adapter.listTasks();if(!r.ok)return {text:`دریافت تسک‌ها ناموفق بود: ${r.error.message}`};const open=r.data.filter(x=>!x.completed&&!x.done);return {text:open.length?`${open.length} تسک باز داری:\n${open.slice(0,30).map((x,i)=>`${i+1}. ${x.title}${x.date?` — ${x.date}`:''}${x.time?` ساعت ${x.time}`:''}`).join('\n')}`:'در حال حاضر تسک بازی نداری.',data:open};}
   async listRoutines(){const r=await this.adapter.listRoutines();if(!r.ok)return {text:`دریافت روتین‌ها ناموفق بود: ${r.error.message}`};return {text:r.data.length?` ${r.data.length} روتین ثبت شده است:\n${r.data.slice(0,30).map((x,i)=>`${i+1}. ${x.title||x.name||'روتین بدون عنوان'}`).join('\n')}`:'هنوز روتینی ثبت نشده.',data:r.data};}
