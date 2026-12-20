@@ -1628,7 +1628,8 @@
 
   async function initializeJarvisWorkspace() {
     const workspaceIdentity = cloudUser?.uid || 'local';
-    if (jarvisWorkspaceIdentity !== workspaceIdentity) {
+    const workspaceChanged = jarvisWorkspaceIdentity !== workspaceIdentity;
+    if (workspaceChanged) {
       jarvisWorkspaceIdentity = workspaceIdentity;
       jarvisRuntimePromise = null;
       jarvisEngineInstance = null;
@@ -1636,8 +1637,6 @@
     const log = $('#chatLog');
     const form = $('#chatForm');
     if (!log || !form) return;
-    if (form.dataset.jarvisBound === 'true') return;
-    form.dataset.jarvisBound = 'true';
 
     if (!jarvisRuntimePromise) {
       jarvisRuntimePromise = Promise.all([
@@ -1646,18 +1645,24 @@
         import('./jarvis/core/permissions.js'),
         import('./jarvis/core/memory.js')
       ]).then(([engineModule, adapterModule, permissionModule, memoryModule]) => {
+        const assertActiveWorkspace = () => {
+          if ((cloudUser?.uid || 'local') !== workspaceIdentity) {
+            throw new Error('فضای کاری تغییر کرده است؛ درخواست را دوباره در حساب فعلی ارسال کن.');
+          }
+        };
         const host = {
-          listTasks: async () => tasks.map(item => ({
+          listTasks: async () => { assertActiveWorkspace(); return tasks.map(item => ({
             id:String(item.id), title:item.title, description:item.notes || '',
             date:item.date || '', time:item.time || '',
             priority:item.priority === 'urgent' ? 'high' : (item.priority || 'normal'),
             category:item.category || 'personal', completed:!!item.done,
             createdAt:item.createdAt, updatedAt:item.modifiedAt
-          })),
-          listRoutines: async () => routines.map(item => ({
+          })); },
+          listRoutines: async () => { assertActiveWorkspace(); return routines.map(item => ({
             ...item, id:String(item.id), title:item.title || item.name || ''
-          })),
+          })); },
           createTask: async input => {
+            assertActiveWorkspace();
             const now = Date.now();
             const item = {
               id:uid(), title:String(input.title || '').trim(),
@@ -1672,6 +1677,7 @@
             return {id:item.id,title:item.title};
           },
           updateTask: async (id, patch) => {
+            assertActiveWorkspace();
             const current = tasks.find(item => String(item.id) === String(id));
             if (!current) throw new Error('تسک موردنظر پیدا نشد.');
             const next = {...current};
@@ -1686,6 +1692,7 @@
             return {id:next.id,title:next.title};
           },
           completeTask: async (id, completed = true) => {
+            assertActiveWorkspace();
             const current = tasks.find(item => String(item.id) === String(id));
             if (!current) throw new Error('تسک موردنظر پیدا نشد.');
             tasks = tasks.map(item => String(item.id) === String(id) ? {...item,done:!!completed,modifiedAt:Date.now()} : item);
@@ -1693,6 +1700,7 @@
             return {id:String(id),completed:!!completed};
           },
           deleteTask: async id => {
+            assertActiveWorkspace();
             const item = tasks.find(entry => String(entry.id) === String(id));
             if (!item) throw new Error('تسک موردنظر پیدا نشد.');
             deletions = deletions.filter(entry => !(entry.kind === 'task' && String(entry.id) === String(id)));
@@ -1702,13 +1710,14 @@
             return {id:String(id),title:item.title};
           },
           createRoutine: async input => {
+            assertActiveWorkspace();
             const now = Date.now();
             const title = String(input.title || '').trim();
             const repeat = ['daily','weekly','monthly'].includes(input.repeat) ? input.repeat : 'daily';
             const weekdays = Array.isArray(input.weekdays) ? [...new Set(input.weekdays.map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))] : [];
             const time = input.time || '09:00';
             if (!title || title.length > 180) throw new Error('عنوان روتین باید بین ۱ تا ۱۸۰ نویسه باشد.');
-            if (input.time && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) throw new Error('ساعت روتین معتبر نیست.');
+            if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('ساعت روتین معتبر نیست.');
             if (repeat === 'weekly' && !weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.');
             if (input.monthlyMode && !['firstDay','lastDay','specificDay'].includes(input.monthlyMode)) throw new Error('نوع تکرار ماهانه معتبر نیست.');
             if (input.monthDay !== undefined && (!Number.isInteger(Number(input.monthDay)) || Number(input.monthDay)<1 || Number(input.monthDay)>31)) throw new Error('روز ماه باید بین ۱ تا ۳۱ باشد.');
@@ -1726,6 +1735,7 @@
             return {id:item.id,title:item.title,time:item.time,repeat:item.repeat,weekdays:item.weekdays};
           },
           updateRoutine: async (id, patch) => {
+            assertActiveWorkspace();
             const current = routines.find(item => String(item.id) === String(id));
             if (!current) throw new Error('روتین موردنظر پیدا نشد.');
             if (patch.repeat && !['daily','weekly','monthly'].includes(patch.repeat)) throw new Error('نوع تکرار روتین معتبر نیست.');
@@ -1733,13 +1743,19 @@
             if (patch.monthlyMode && !['firstDay','lastDay','specificDay'].includes(patch.monthlyMode)) throw new Error('نوع تکرار ماهانه معتبر نیست.');
             if (patch.monthDay !== undefined && (!Number.isInteger(Number(patch.monthDay)) || Number(patch.monthDay)<1 || Number(patch.monthDay)>31)) throw new Error('روز ماه باید بین ۱ تا ۳۱ باشد.');
             const next = {...current,...patch,modifiedAt:Date.now()};
-            if (patch.repeat === 'weekly') { next.weekdays = [...new Set((patch.weekdays || []).map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))]; if (!next.weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.'); next.weekday = next.weekdays[0]; }
-            if (patch.repeat === 'daily') next.weekdays = [];
+            if (Array.isArray(patch.weekdays) && !patch.repeat) next.repeat = 'weekly';
+            if (next.repeat === 'weekly') {
+              next.weekdays = [...new Set((Array.isArray(patch.weekdays) ? patch.weekdays : (next.weekdays || [])).map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))];
+              if (!next.weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.');
+              next.weekday = next.weekdays[0];
+            }
+            if (next.repeat === 'daily') next.weekdays = [];
             routines = routines.map(item => String(item.id) === String(id) ? next : item);
             persist(); render();
             return {id:next.id,title:next.title};
           },
           deleteRoutine: async id => {
+            assertActiveWorkspace();
             const item = routines.find(entry => String(entry.id) === String(id));
             if (!item) throw new Error('روتین موردنظر پیدا نشد.');
             deletions = deletions.filter(entry => !(entry.kind === 'routine' && String(entry.id) === String(id)));
@@ -1752,20 +1768,26 @@
         const adapter = new adapterModule.AuraHostAdapter(host);
         const permissions = new permissionModule.PermissionManager({
           confirm: async ({action,payload}) => window.confirm(text(
-            'تغییر زیر در A.U.R.A انجام شود؟\\n'+action+' · '+(payload?.title || ''),
-            'Apply this change in A.U.R.A?\\n'+action+' · '+(payload?.title || '')
+            'تغییر زیر در A.U.R.A انجام شود؟\n'+action+' · '+(payload?.title || ''),
+            'Apply this change in A.U.R.A?\n'+action+' · '+(payload?.title || '')
           )),
           strongConfirm: async ({action,payload}) => window.confirm(text(
-            'این عملیات حساس است و قابل بازگشت خودکار نیست. دوباره تأیید می‌کنی؟\\n'+action+' · '+(payload?.title || ''),
-            'This is a sensitive action and cannot be automatically undone. Confirm again?\\n'+action+' · '+(payload?.title || '')
+            'این عملیات حساس است و قابل بازگشت خودکار نیست. دوباره تأیید می‌کنی؟\n'+action+' · '+(payload?.title || ''),
+            'This is a sensitive action and cannot be automatically undone. Confirm again?\n'+action+' · '+(payload?.title || '')
           ))
         });
         const memory = new memoryModule.ConversationMemory({key:'aura_jarvis_memory_v1:' + workspaceIdentity,limit:60});
-        jarvisEngineInstance = new engineModule.JarvisEngine({adapter,permissions,memory});
-        return jarvisEngineInstance;
+        const instance = new engineModule.JarvisEngine({adapter,permissions,memory});
+        if (jarvisWorkspaceIdentity === workspaceIdentity) jarvisEngineInstance = instance;
+        return instance;
+      }).catch(error => {
+        if (jarvisWorkspaceIdentity === workspaceIdentity) jarvisRuntimePromise = null;
+        throw error;
       });
     }
-    const engine = await jarvisRuntimePromise;
+    const runtimePromise = jarvisRuntimePromise;
+    const engine = await runtimePromise;
+    if (jarvisWorkspaceIdentity !== workspaceIdentity || jarvisEngineInstance !== engine) return;
     const savedConversation = engine.memory.getAll();
     log.replaceChildren();
     for (const entry of savedConversation) {
@@ -1790,6 +1812,9 @@
       try { localStorage.setItem(introKey, '1'); } catch {}
     }
     log.scrollTop = log.scrollHeight;
+    const pendingUi = $('#jarvisPending');
+    pendingUi?.replaceChildren();
+    if (pendingUi) pendingUi.hidden = true;
     const status = $('#jarvisStatus');
     if (status) status.textContent = text(
       cloudUser ? 'به فضای کاری حساب واردشده متصل است؛ پردازش پایه فعال است.' : 'به فضای کاری محلی این دستگاه متصل است؛ برای همگام‌سازی ابری وارد حساب شو.',
@@ -1805,8 +1830,8 @@
         if (report?.data?.totals?.overdue > 0) {
           const overdueItems = report.data.overdue.slice(0,5);
           const reminder = text(
-            'یادآوری امروز: ' + report.data.totals.overdue + ' تسک عقب‌افتاده داری.' + (overdueItems.length ? '\\n' + overdueItems.map(item => '• ' + item.title + (item.date ? ' — ' + item.date : '')).join('\\n') : ''),
-            'Today’s reminder: ' + report.data.totals.overdue + ' overdue task(s).' + (overdueItems.length ? '\\n' + overdueItems.map(item => '• ' + item.title + (item.date ? ' — ' + item.date : '')).join('\\n') : '')
+            'یادآوری امروز: ' + report.data.totals.overdue + ' تسک عقب‌افتاده داری.' + (overdueItems.length ? '\n' + overdueItems.map(item => '• ' + item.title + (item.date ? ' — ' + item.date : '')).join('\n') : ''),
+            'Today’s reminder: ' + report.data.totals.overdue + ' overdue task(s).' + (overdueItems.length ? '\n' + overdueItems.map(item => '• ' + item.title + (item.date ? ' — ' + item.date : '')).join('\n') : '')
           );
           engine.memory.add('assistant', reminder, {source:'overdue-reminder'});
           const reminderBubble = document.createElement('div');
@@ -1830,6 +1855,8 @@
       currentLog.appendChild(bubble);
       currentLog.scrollTop = currentLog.scrollHeight;
     };
+    if (form.dataset.jarvisBound === 'true') return;
+    form.dataset.jarvisBound = 'true';
     const promptBar = $('#jarvisPrompts');
     promptBar?.addEventListener('click', event => {
       const button = event.target.closest('button[data-jarvis-prompt]');
@@ -1846,10 +1873,13 @@
       const value = input?.value.trim();
       if (!value || !send) return;
       input.value = '';
+      const requestWorkspaceIdentity = jarvisWorkspaceIdentity;
       addBubble('user',value);
       send.disabled = true;
       try {
-        const response = await engine.respond(value);
+        const activeEngine = jarvisEngineInstance || await jarvisRuntimePromise;
+        const response = await activeEngine.respond(value);
+        if (jarvisWorkspaceIdentity !== requestWorkspaceIdentity || jarvisEngineInstance !== activeEngine) return;
         addBubble('bot',response.text);
         const pending = $('#jarvisPending');
         if (pending) {
@@ -1864,8 +1894,8 @@
             approve.addEventListener('click', async () => {
               approve.disabled = true;
               try {
-                const result = await engine.confirm(response.confirmation.id);
-                engine.memory.add('assistant',result.text,{status:'complete'});
+                const result = await activeEngine.confirm(response.confirmation.id);
+                activeEngine.memory.add('assistant',result.text,{status:'complete'});
                 addBubble('bot',result.text);
                 pending.hidden = true;
               } catch (error) {
@@ -1877,7 +1907,7 @@
             cancel.type = 'button'; cancel.className = 'secondary-btn';
             cancel.textContent = text('لغو','Cancel');
             cancel.addEventListener('click', () => {
-              addBubble('bot',engine.cancel(response.confirmation.id).text);
+              addBubble('bot',activeEngine.cancel(response.confirmation.id).text);
               pending.hidden = true;
             });
             pending.append(label,approve,cancel);
