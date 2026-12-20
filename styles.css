@@ -965,7 +965,10 @@ body[data-theme][data-theme-mode] .chat-log{
   border-color:color-mix(in srgb,var(--j-user-edge) 18%,var(--line))!important;
 }
 body[data-theme][data-theme-mode] .bubble{
-  position:relative;isolation:isolate;overflow:hidden;
+  position:relative;isolation:isolate;
+  /* Keep each message at its natural height inside the column flex scroller. */
+  flex:0 0 auto;min-width:0;flex-shrink:0;
+  overflow:visible;overflow-wrap:anywhere;
   padding:13px 16px 14px!important;
   border-radius:16px!important;
   transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
