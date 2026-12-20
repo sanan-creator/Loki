@@ -1,5 +1,5 @@
-const cleanMessage = value => String(value ?? '').normalize('NFKC')
-  .replace(/[\u200c\u200f\u202a-\u202e]/g, ' ')
+const cleanMessage = value => String(value ?? '').normalize('NFC')
+  .replace(/[\u200f\u202a-\u202e]/g, ' ')
   .replace(/\r\n?/g, '\n')
   .split('\n')
   .map(line => line.replace(/[\t ]+/g, ' ').trim())
