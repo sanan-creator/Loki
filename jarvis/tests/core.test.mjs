@@ -176,3 +176,70 @@ test('routine edit proposal shows preserved cadence for time-only change',async(
  assert.deepEqual(saved.weekdays,[0,6]);
  assert.equal(saved.time,'10:00');
 });
+
+
+test('switching a weekly routine to daily clears its selected weekdays',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createRoutine({title:'ورزش',repeat:'weekly',weekdays:[0,6],time:'09:00'});
+ const p=new PermissionManager({confirm:async()=>true});
+ const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('روتین ورزش رو روزانه کن');
+ assert.equal(proposal.pending,true);
+ const done=await e.confirm(proposal.confirmation.id);
+ assert.match(done.text,/روتین ویرایش شد/);
+ const saved=(await a.listRoutines()).data[0];
+ assert.equal(saved.repeat,'daily');
+ assert.deepEqual(saved.weekdays,[]);
+});
+
+test('ambiguous routine names never create a pending mutation',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createRoutine({title:'ورزش صبحگاهی',repeat:'daily'});
+ await a.createRoutine({title:'ورزش عصرگاهی',repeat:'daily'});
+ const e=new JarvisEngine({adapter:a,permissions:new PermissionManager(),clock:fixed,memory:{add(){},recent(){return []}}});
+ const result=await e.respond('روتین ورزش رو به هفتگی تغییر بده و فقط روزهای شنبه');
+ assert.equal(result.pending,undefined);
+ assert.match(result.text,/چند روتین مشابه/);
+ assert.equal((await a.listRoutines()).data.every(x=>x.repeat==='daily'),true);
+});
+
+test('routine deletion requires strong confirmation and preserves data when declined',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createRoutine({title:'ورزش',repeat:'daily'});
+ let normalCalls=0,strongCalls=0;
+ const p=new PermissionManager({
+  confirm:async()=>{normalCalls++;return true;},
+  strongConfirm:async()=>{strongCalls++;return false;}
+ });
+ const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('روتین ورزش را حذف کن');
+ assert.equal(proposal.pending,true);
+ assert.equal(proposal.confirmation.policy,'strong-confirm');
+ const result=await e.confirm(proposal.confirmation.id);
+ assert.match(result.text,/تأیید لازم/);
+ assert.equal(normalCalls,0);
+ assert.equal(strongCalls,1);
+ assert.equal((await a.listRoutines()).data.length,1);
+});
+
+test('weekly routine update rejects an empty or invalid weekday selection',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const created=await a.createRoutine({title:'مطالعه',repeat:'daily'});
+ const result=await a.updateRoutine(created.data.id,{repeat:'weekly',weekdays:[-1,7,'bad']});
+ assert.equal(result.ok,false);
+ assert.equal(result.error.code,'VALIDATION');
+ assert.equal((await a.listRoutines()).data[0].repeat,'daily');
+});
+
+test('unknown permission policies are denied by default',async()=>{
+ let normalCalls=0,strongCalls=0;
+ const p=new PermissionManager({
+  confirm:async()=>{normalCalls++;return true;},
+  strongConfirm:async()=>{strongCalls++;return true;}
+ });
+ const result=await p.authorize('workspace.export',{});
+ assert.equal(result.allowed,false);
+ assert.equal(result.policy,'deny');
+ assert.equal(normalCalls,0);
+ assert.equal(strongCalls,0);
+});
