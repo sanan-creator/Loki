@@ -6,9 +6,10 @@ This directory contains the Jarvis engine, an isolated demo, and optional API ex
 
 - Persian-first responsive chat interface with Persian/English digit normalization, quick request chips, distinct message roles, and theme-aware styling for all five A.U.R.A themes in light and dark modes.
 - Read task/routine listing and workspace analysis against the signed-in A.U.R.A workspace when opened from the integrated branch.
-- Detection of overdue tasks, today's tasks, high-priority tasks, undated tasks, and exact same-time collisions.
+- Detection of overdue tasks, today's tasks, high-priority tasks, undated tasks, and exact same-time collisions; a daily overdue summary is shown inside Jarvis when the workspace is opened.
 - Task creation, editing, completion, and deletion with confirmation; deletion uses a stronger confirmation policy. Routine creation, schedule/time/day editing, and deletion are also confirmation-gated.
-- Bounded local conversation history with graceful fallback when browser storage is unavailable.
+- Bounded, workspace-separated local conversation history with graceful fallback when browser storage is unavailable.
+- Confirmation requests expire after ten minutes; only the latest 20 pending requests are retained, and deletion requires a stronger confirmation.
 - Explicit adapter boundary. Only the host adapter touches app data, and it calls the app's established persist() path.
 - In-memory adapter and sample data for isolated demonstration.
 - Automated Node tests for validation, permissions, task/routine parsing and editing, analysis, host bridge errors, and one-time confirmations.
@@ -23,7 +24,9 @@ The separate files core/openai-client.js and api/worker.js are optional experime
 
 - It can understand supported task/routine commands, inspect the real A.U.R.A workspace, analyze schedules, identify overdue tasks and collisions, and propose changes for confirmation.
 - It can keep a bounded conversation history locally in the browser.
+- It can show overdue-task reminders in the Jarvis chat when the app is opened; reminders are not push notifications.
 - It does not have a general-purpose trained language model. Open-ended knowledge questions, flexible reasoning, and unrestricted ChatGPT-style conversation are not equivalent to a hosted LLM.
+- It runs inside the open A.U.R.A app. It does not keep executing tasks in the background after the app is closed or the device is off; that would require a separately designed and approved server-side agent.
 - If a request is outside the supported command patterns, Jarvis should explain its available capabilities rather than pretend it understood.
 
 No API billing is triggered by the integrated free mode.
