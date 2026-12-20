@@ -797,3 +797,10 @@ body { min-height:100vh; min-height:100svh; height:auto; overflow-y:auto; }
 .task-reminder-hint{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
 
 .no-date-toggle{margin:2px 0 12px}.no-date-toggle input{accent-color:var(--green);width:16px;height:16px}
+
+.assistant-status{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--muted);font-size:11px;line-height:1.8}
+.jarvis-pending{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:12px 0;padding:13px;border:1px solid #c79a4a66;border-radius:12px;background:#a77b2510}
+.jarvis-pending p{flex-basis:100%;margin:0;color:var(--text);font-size:11px;line-height:1.8}
+.jarvis-pending button{min-height:36px}
+.assistant-privacy-note{margin:10px 2px 0;color:var(--muted);font-size:10px;line-height:1.8}
+.chat-form button:disabled{opacity:.55;cursor:wait}
