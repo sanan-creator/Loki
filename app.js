@@ -1706,9 +1706,12 @@
             const title = String(input.title || '').trim();
             const repeat = ['daily','weekly','monthly'].includes(input.repeat) ? input.repeat : 'daily';
             const weekdays = Array.isArray(input.weekdays) ? [...new Set(input.weekdays.map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))] : [];
-            const time = /^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.time || '') ? input.time : '09:00';
-            if (!title) throw new Error('عنوان روتین الزامی است.');
+            const time = input.time || '09:00';
+            if (!title || title.length > 180) throw new Error('عنوان روتین باید بین ۱ تا ۱۸۰ نویسه باشد.');
+            if (input.time && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) throw new Error('ساعت روتین معتبر نیست.');
             if (repeat === 'weekly' && !weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.');
+            if (input.monthlyMode && !['firstDay','lastDay','specificDay'].includes(input.monthlyMode)) throw new Error('نوع تکرار ماهانه معتبر نیست.');
+            if (input.monthDay !== undefined && (!Number.isInteger(Number(input.monthDay)) || Number(input.monthDay)<1 || Number(input.monthDay)>31)) throw new Error('روز ماه باید بین ۱ تا ۳۱ باشد.');
             const item = {
               id:uid(), title, notes:String(input.notes || '').trim(),
               category:['personal','study','work','health'].includes(input.category) ? input.category : 'personal',
@@ -1792,6 +1795,31 @@
       cloudUser ? 'به فضای کاری حساب واردشده متصل است؛ پردازش پایه فعال است.' : 'به فضای کاری محلی این دستگاه متصل است؛ برای همگام‌سازی ابری وارد حساب شو.',
       cloudUser ? 'Connected to the signed-in workspace; basic processing is active.' : 'Connected to this device’s local workspace; sign in for cloud-synced data.'
     );
+
+    const overdueReminderKey = 'aura_jarvis_overdue_notice_v1:' + workspaceIdentity + ':' + dateKey(new Date());
+    let overdueReminderSeen = false;
+    try { overdueReminderSeen = localStorage.getItem(overdueReminderKey) === '1'; } catch {}
+    if (!overdueReminderSeen) {
+      try {
+        const report = await engine.runAnalysis();
+        if (report?.data?.totals?.overdue > 0) {
+          const overdueItems = report.data.overdue.slice(0,5);
+          const reminder = text(
+            'یادآوری امروز: ' + report.data.totals.overdue + ' تسک عقب‌افتاده داری.' + (overdueItems.length ? '\\n' + overdueItems.map(item => '• ' + item.title + (item.date ? ' — ' + item.date : '')).join('\\n') : ''),
+            'Today’s reminder: ' + report.data.totals.overdue + ' overdue task(s).' + (overdueItems.length ? '\\n' + overdueItems.map(item => '• ' + item.title + (item.date ? ' — ' + item.date : '')).join('\\n') : '')
+          );
+          engine.memory.add('assistant', reminder, {source:'overdue-reminder'});
+          const reminderBubble = document.createElement('div');
+          reminderBubble.className = 'bubble bot';
+          reminderBubble.textContent = reminder;
+          log.appendChild(reminderBubble);
+          log.scrollTop = log.scrollHeight;
+        }
+        try { localStorage.setItem(overdueReminderKey, '1'); } catch {}
+      } catch (error) {
+        console.warn('Jarvis overdue reminder deferred:', error);
+      }
+    }
 
     const addBubble = (who, message) => {
       const currentLog = $('#chatLog');
