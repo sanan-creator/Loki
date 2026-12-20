@@ -1606,6 +1606,12 @@
         <div class="chat-log" id="chatLog" aria-live="polite">
           <div class="bubble bot">${text('سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\nدرخواستت را بنویس تا شروع کنیم.','Hello! I’m Jarvis, A.U.R.A’s smart assistant.\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\nWrite your request to get started.')}</div>
         </div>
+        <div class="jarvis-prompts" id="jarvisPrompts" aria-label="${text('درخواست‌های سریع','Quick requests')}">
+          <button type="button" data-jarvis-prompt="${text('تسک‌های من را نشان بده','Show my tasks')}">${text('نمایش تسک‌ها','Show tasks')}</button>
+          <button type="button" data-jarvis-prompt="${text('روتین‌های من را نشان بده','Show my routines')}">${text('نمایش روتین‌ها','Show routines')}</button>
+          <button type="button" data-jarvis-prompt="${text('برنامه من را تحلیل کن','Analyze my schedule')}">${text('تحلیل برنامه','Analyze schedule')}</button>
+          <button type="button" data-jarvis-prompt="${text('کارهای عقب‌افتاده را پیدا کن','Find overdue tasks')}">${text('کارهای عقب‌افتاده','Overdue tasks')}</button>
+        </div>
         <div id="jarvisPending" class="jarvis-pending" hidden></div>
         <form class="chat-form" id="chatForm">
           <input id="chatInput" maxlength="1500" autocomplete="off" placeholder="${text('مثلاً برنامه امروز را تحلیل کن…','e.g. Analyze my schedule for today…')}">
@@ -1790,6 +1796,15 @@
       currentLog.appendChild(bubble);
       currentLog.scrollTop = currentLog.scrollHeight;
     };
+    const promptBar = $('#jarvisPrompts');
+    promptBar?.addEventListener('click', event => {
+      const button = event.target.closest('button[data-jarvis-prompt]');
+      if (!button) return;
+      const input = $('#chatInput');
+      if (!input || form.querySelector('button')?.disabled) return;
+      input.value = button.dataset.jarvisPrompt || '';
+      form.requestSubmit();
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const input = $('#chatInput');
