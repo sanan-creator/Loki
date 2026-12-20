@@ -1665,7 +1665,9 @@
               priority:input.priority === 'high' ? 'urgent' : (['low','normal'].includes(input.priority)?input.priority:'normal'),
               date:input.date || '', time:input.time || '', done:false, createdAt:now, modifiedAt:now
             };
-            if (!item.title) throw new Error('عنوان تسک الزامی است.');
+            if (!item.title || item.title.length > 180) throw new Error('عنوان تسک باید بین ۱ تا ۱۸۰ نویسه باشد.');
+            if (item.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)) throw new Error('ساعت تسک معتبر نیست.');
+            if (item.date && Number.isNaN(new Date(item.date).getTime())) throw new Error('تاریخ تسک معتبر نیست.');
             tasks.unshift(item); persist(); render();
             return {id:item.id,title:item.title};
           },
@@ -1673,11 +1675,11 @@
             const current = tasks.find(item => String(item.id) === String(id));
             if (!current) throw new Error('تسک موردنظر پیدا نشد.');
             const next = {...current};
-            if (patch.title) next.title = String(patch.title).trim();
-            if (patch.description !== undefined) next.notes = String(patch.description || '');
-            if (patch.date !== undefined) next.date = patch.date || '';
-            if (patch.time !== undefined) next.time = patch.time || '';
-            if (patch.priority) next.priority = patch.priority === 'high' ? 'urgent' : patch.priority;
+            if (patch.title !== undefined) { const title=String(patch.title || '').trim(); if(!title || title.length>180) throw new Error('عنوان تسک باید بین ۱ تا ۱۸۰ نویسه باشد.'); next.title=title; }
+            if (patch.description !== undefined) next.notes = String(patch.description || '').slice(0,1000);
+            if (patch.date !== undefined) { const date=String(patch.date || ''); if(date && Number.isNaN(new Date(date).getTime())) throw new Error('تاریخ تسک معتبر نیست.'); next.date=date; }
+            if (patch.time !== undefined) { const time=String(patch.time || ''); if(time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('ساعت تسک معتبر نیست.'); next.time=time; }
+            if (patch.priority) { if(!['low','normal','high'].includes(patch.priority)) throw new Error('اولویت تسک معتبر نیست.'); next.priority = patch.priority === 'high' ? 'urgent' : patch.priority; }
             next.modifiedAt = Date.now();
             tasks = tasks.map(item => String(item.id) === String(id) ? next : item);
             persist(); render();
@@ -1723,6 +1725,10 @@
           updateRoutine: async (id, patch) => {
             const current = routines.find(item => String(item.id) === String(id));
             if (!current) throw new Error('روتین موردنظر پیدا نشد.');
+            if (patch.repeat && !['daily','weekly','monthly'].includes(patch.repeat)) throw new Error('نوع تکرار روتین معتبر نیست.');
+            if (patch.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.time)) throw new Error('ساعت روتین معتبر نیست.');
+            if (patch.monthlyMode && !['firstDay','lastDay','specificDay'].includes(patch.monthlyMode)) throw new Error('نوع تکرار ماهانه معتبر نیست.');
+            if (patch.monthDay !== undefined && (!Number.isInteger(Number(patch.monthDay)) || Number(patch.monthDay)<1 || Number(patch.monthDay)>31)) throw new Error('روز ماه باید بین ۱ تا ۳۱ باشد.');
             const next = {...current,...patch,modifiedAt:Date.now()};
             if (patch.repeat === 'weekly') { next.weekdays = [...new Set((patch.weekdays || []).map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))]; if (!next.weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.'); next.weekday = next.weekdays[0]; }
             if (patch.repeat === 'daily') next.weekdays = [];
