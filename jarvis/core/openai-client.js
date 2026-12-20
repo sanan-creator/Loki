@@ -32,7 +32,7 @@ export class OpenAIJarvisClient {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const message = result?.error?.message || (response.status === 401 ? 'نشست ورود معتبر نیست؛ دوباره وارد شو.' : 'سرویس هوش مصنوعی فعلاً در دسترس نیست.');
+        const message = response.status === 401 ? 'نشست ورود معتبر نیست؛ دوباره وارد شو.' : response.status === 429 ? 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کن.' : result?.error?.message || 'سرویس هوش مصنوعی فعلاً در دسترس نیست.';
         throw new Error(String(message).slice(0, 240));
       }
       if (!result || typeof result.decision !== 'object' || Array.isArray(result.decision)) {
