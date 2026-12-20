@@ -58,32 +58,57 @@ function parseRoutineUpdate(raw){
   const patterns=[
     /^(?:روتین\s+)?(.+?)\s+(?:رو|را)\s+(?:به\s+)?(روزانه|هر\s*روز|هفتگی|هر\s*هفته|ماهانه|هر\s*ماه)\s+(?:تغییر\s+بده|تغییر\s+کن|کن|بکن)(.*)$/i,
     /^(?:روتین\s+)?(.+?)\s+(روزانه|هر\s*روز|هفتگی|هر\s*هفته|ماهانه|هر\s*ماه)\s+کن(.*)$/i,
-    /^(?:روتین\s+)?(.+?)\s+(?:رو|را)\s+تغییر\s+بده\s+به\s+(روزانه|هر\s*روز|هفتگی|هر\s*هفته|ماهانه|هر\s*ماه)(.*)$/i
+    /^(?:روتین\s+)?(.+?)\s+(?:رو|را)\s+تغییر\s+بده\s+به\s+(روزانه|هر\s*روز|هفتگی|هر\s*هفته|ماهانه|هر\s*ماه)(.*)$/i,
+    /^(?:روتین\s+)?(.+?)\s+(?:رو|را)\s+(?:فقط\s+)?(?:روزهای?\s+)?(شنبه|یکشنبه|يکشنبه|دوشنبه|سه.?شنبه|چهارشنبه|پنجشنبه|جمعه)(?:\s*(?:و|،|,)\s*(شنبه|یکشنبه|يکشنبه|دوشنبه|سه.?شنبه|چهارشنبه|پنجشنبه|جمعه))*(?:\s+کن|تنظیم کن|قرار بده)$/i,
+    /^(?:روتین\s+)?(.+?)\s+(?:رو|را)?\s*(?:ساعت\s*)?(\d{1,2})(?:[:٫](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|ق\.?ظ|ب\.?ظ)?\s+(?:کن|تغییر بده|تنظیم کن)$/i
   ];
-  let match=null;
-  for(const re of patterns){match=raw.match(re);if(match)break;}
+  let match=null,patternIndex=-1;
+  for(let i=0;i<patterns.length;i++){match=raw.match(patterns[i]);if(match){patternIndex=i;break;}}
   if(!match)return null;
-  const query=match[1].replace(/^روتین\s+/i,'').replace(/\s+(?:رو|را)$/,'').trim();
-  const cadence=match[2].replace(/\s/g,'');
-  const extra=match[3]||'';
-  const repeat=/هفتگی|هرهفته/i.test(cadence)?'weekly':/ماهانه|هرماه/i.test(cadence)?'monthly':'daily';
-  const daySource=extra+' '+raw;
+  let query=match[1].replace(/^روتین\s+/i,'').replace(/\s+(?:رو|را)$/,'').replace(/[،,؛;]+$/,'').trim();
+  if(!query)return null;
+  const patch={};
+  let daySource=raw;
+  if(patternIndex<=2){
+    const cadence=match[2].replace(/\s/g,'');
+    patch.repeat=/هفتگی|هرهفته/i.test(cadence)?'weekly':/ماهانه|هرماه/i.test(cadence)?'monthly':'daily';
+  } else if(patternIndex===3){
+    patch.repeat='weekly';
+  }
   const names=[
     [/یکشنبه|يکشنبه|sunday/i,0],[/دوشنبه|monday/i,1],[/سه.?شنبه|tuesday/i,2],
     [/چهارشنبه|wednesday/i,3],[/پنجشنبه|thursday/i,4],[/جمعه|friday/i,5],
     [/(?:^|[\s،,و])شنبه(?:$|[\s،,و])|saturday/i,6]
   ];
   const weekdays=[...new Set(names.filter(([re])=>re.test(daySource)).map(([,day])=>day))];
-  const patch={repeat};
-  if(repeat==='weekly')patch.weekdays=weekdays;
-  if(repeat==='monthly'){
+  if(patch.repeat==='weekly'||patternIndex===3)patch.weekdays=weekdays;
+  if(patch.repeat==='monthly'){
     if(/اول هر ماه|ابتدای هر ماه/.test(daySource))patch.monthlyMode='firstDay';
     else if(/آخر هر ماه|پایان هر ماه/.test(daySource))patch.monthlyMode='lastDay';
-    else {const d=daySource.match(/روز\s*(\d{1,2})/);if(d){patch.monthlyMode='specificDay';patch.monthDay=Math.min(31,Math.max(1,Number(d[1])));}}
+    else {
+      const d=daySource.match(/روز\s*(\d{1,2})/);
+      if(d){patch.monthlyMode='specificDay';patch.monthDay=Math.min(31,Math.max(1,Number(d[1])));}
+    }
   }
-  const time=daySource.match(/(?:ساعت\s*)?(\d{1,2})[:٫](\d{2})/);
-  if(time&&Number(time[1])<24&&Number(time[2])<60)patch.time=String(Number(time[1])).padStart(2,'0')+':'+time[2];
-  return query?{query,patch}:null;
+  if(patternIndex===4){
+    let hour=Number(match[2]),minute=Number(match[3]||0);
+    const meridiem=(match[4]||'').toLowerCase().replace(/\s/g,'');
+    if(hour>23||minute>59||(meridiem&&hour>12))return null;
+    if(/^(pm|p\.m\.|ب\.?ظ)$/.test(meridiem)&&hour<12)hour+=12;
+    if(/^(am|a\.m\.|ق\.?ظ)$/.test(meridiem)&&hour===12)hour=0;
+    patch.time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  } else {
+    const time=daySource.match(/(?:ساعت\s*)?(\d{1,2})(?:[:٫](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|ق\.?ظ|ب\.?ظ)?/i);
+    if(time&&(time[2]!==undefined||time[3])){
+      let hour=Number(time[1]),minute=Number(time[2]||0);
+      const meridiem=(time[3]||'').toLowerCase().replace(/\s/g,'');
+      if(hour>23||minute>59||(meridiem&&hour>12))return null;
+      if(/^(pm|p\.m\.|ب\.?ظ)$/.test(meridiem)&&hour<12)hour+=12;
+      if(/^(am|a\.m\.|ق\.?ظ)$/.test(meridiem)&&hour===12)hour=0;
+      patch.time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+    }
+  }
+  return Object.keys(patch).length?{query,patch}:null;
 }
 
 function parseRoutineDetails(raw){
