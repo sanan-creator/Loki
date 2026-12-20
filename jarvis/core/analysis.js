@@ -9,7 +9,7 @@ export function analyzeWorkspace(tasks=[], routines=[], now=new Date()) {
   const undated=open.filter(t=>!t.date);
   const high=open.filter(t=>['high','urgent','زیاد','بالا'].includes(String(t.priority).toLowerCase()));
   const byDay=new Map();
-  for(const t of open){const d=dateOf(t);if(!d)continue;const key=d.toISOString().slice(0,10);byDay.set(key,[...(byDay.get(key)||[]),t]);}
+  for(const t of open){const d=dateOf(t);if(!d)continue;const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;byDay.set(key,[...(byDay.get(key)||[]),t]);}
   const conflicts=[];
   for(const [day,items] of byDay){
     const sorted=items.map(t=>({...t,_m:minutes(t.time)})).filter(t=>t._m!==null).sort((a,b)=>a._m-b._m);
