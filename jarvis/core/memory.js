@@ -1,4 +1,10 @@
-import { cleanText } from './utils.js';
+const cleanMessage = value => String(value ?? '').normalize('NFKC')
+  .replace(/[\u200c\u200f\u202a-\u202e]/g, ' ')
+  .replace(/\r\n?/g, '\n')
+  .split('\n')
+  .map(line => line.replace(/[\t ]+/g, ' ').trim())
+  .join('\n')
+  .trim();
 
 const DEFAULT_LIMIT = 80;
 export class ConversationMemory {
@@ -19,7 +25,7 @@ export class ConversationMemory {
   }
   add(role, content, metadata = {}) {
     if (!['user','assistant','system'].includes(role)) throw new TypeError('Invalid conversation role');
-    const text = cleanText(content).slice(0, 4000);
+    const text = cleanMessage(content).slice(0, 4000);
     if (!text) return null;
     const item = { id: `${Date.now()}-${Math.random().toString(36).slice(2,7)}`, role, content: text, at: new Date().toISOString(), metadata: this.safeMetadata(metadata) };
     this.items.push(item);
