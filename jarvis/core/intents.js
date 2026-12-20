@@ -33,6 +33,31 @@ export function parseIntent(message, now=new Date()) {
   const routineDelete=raw.match(/^روتین\s+(.+?)\s+(?:(?:را|رو)\s+)?(?:حذف کن|پاک کن)$/i);
   if(routineDelete)return {type:'routine.delete',query:routineDelete[1]};
 
+  const priorityUpdate=raw.match(/^اولویت\s+(?:تسک\s+)?(.+?)\s+(?:رو|را)\s+(بالا|زیاد|ضروری|مهم|معمولی|عادی|کم|پایین)\s*(?:کن|ببر|تنظیم کن)$/i);
+  if(priorityUpdate){
+    const priority=/بالا|زیاد|ضروری|مهم/.test(priorityUpdate[2])?'high':/کم|پایین/.test(priorityUpdate[2])?'low':'normal';
+    return {type:'task.update',query:priorityUpdate[1],patch:{priority}};
+  }
+  const taskTimeUpdate=raw.match(/^تسک\s+(.+?)\s+(?:رو|را)\s+(?:به\s+)?(?:ساعت\s*)?(\d{1,2})[:٫](\d{2})\s*(?:کن|تغییر بده|تنظیم کن)$/i);
+  if(taskTimeUpdate){
+    const hour=Number(taskTimeUpdate[2]),minute=Number(taskTimeUpdate[3]);
+    if(hour>23||minute>59)return {type:'clarify',reply:'ساعت واردشده معتبر نیست؛ زمان را به شکل ۱۸:۳۰ بنویس.'};
+    return {type:'task.update',query:taskTimeUpdate[1],patch:{time:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')}};
+  }
+  const taskDateUpdate=raw.match(/^تسک\s+(.+?)\s+(?:رو|را)\s+(?:برای\s+)?(امروز|فردا|پس.?فردا)(?:\s+ساعت\s*(\d{1,2})[:٫](\d{2}))?\s*(?:تنظیم کن|ببر|تغییر بده)$/i);
+  if(taskDateUpdate){
+    const d=new Date(now);
+    if(/پس.?فردا/.test(taskDateUpdate[2]))d.setDate(d.getDate()+2);
+    else if(/فردا/.test(taskDateUpdate[2]))d.setDate(d.getDate()+1);
+    const patch={date:localDate(d)};
+    if(taskDateUpdate[3]!==undefined){
+      const hour=Number(taskDateUpdate[3]),minute=Number(taskDateUpdate[4]);
+      if(hour>23||minute>59)return {type:'clarify',reply:'ساعت واردشده معتبر نیست؛ زمان را به شکل ۱۸:۳۰ بنویس.'};
+      patch.time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+    }
+    return {type:'task.update',query:taskDateUpdate[1],patch};
+  }
+
   const update=raw.match(/^(?:ویرایش کن|تغییر بده|اصلاح کن)\s+(.+?)\s+(?:به|و)\s+(.+)$/i);
   if(update)return {type:'task.update',query:update[1],patch:parseTaskDetails(update[2],now)};
 
