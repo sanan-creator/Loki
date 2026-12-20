@@ -1713,8 +1713,10 @@
             assertActiveWorkspace();
             const now = Date.now();
             const title = String(input.title || '').trim();
+            if (input.repeat && !['daily','weekly','monthly'].includes(input.repeat)) throw new Error('نوع تکرار روتین معتبر نیست.');
+            if (input.weekdays !== undefined && (!Array.isArray(input.weekdays) || input.weekdays.some(day => !Number.isInteger(Number(day)) || Number(day) < 0 || Number(day) > 6))) throw new Error('روزهای هفته معتبر نیستند.');
             const repeat = ['daily','weekly','monthly'].includes(input.repeat) ? input.repeat : 'daily';
-            const weekdays = Array.isArray(input.weekdays) ? [...new Set(input.weekdays.map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))] : [];
+            const weekdays = Array.isArray(input.weekdays) ? [...new Set(input.weekdays.map(Number))] : [];
             const time = input.time || '09:00';
             if (!title || title.length > 180) throw new Error('عنوان روتین باید بین ۱ تا ۱۸۰ نویسه باشد.');
             if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('ساعت روتین معتبر نیست.');
@@ -1739,6 +1741,7 @@
             const current = routines.find(item => String(item.id) === String(id));
             if (!current) throw new Error('روتین موردنظر پیدا نشد.');
             if (patch.repeat && !['daily','weekly','monthly'].includes(patch.repeat)) throw new Error('نوع تکرار روتین معتبر نیست.');
+            if (patch.weekdays !== undefined && (!Array.isArray(patch.weekdays) || patch.weekdays.some(day => !Number.isInteger(Number(day)) || Number(day) < 0 || Number(day) > 6))) throw new Error('روزهای هفته معتبر نیستند.');
             if (patch.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.time)) throw new Error('ساعت روتین معتبر نیست.');
             if (patch.monthlyMode && !['firstDay','lastDay','specificDay'].includes(patch.monthlyMode)) throw new Error('نوع تکرار ماهانه معتبر نیست.');
             if (patch.monthDay !== undefined && (!Number.isInteger(Number(patch.monthDay)) || Number(patch.monthDay)<1 || Number(patch.monthDay)>31)) throw new Error('روز ماه باید بین ۱ تا ۳۱ باشد.');
@@ -1749,7 +1752,7 @@
               if (!next.weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.');
               next.weekday = next.weekdays[0];
             }
-            if (next.repeat === 'daily') next.weekdays = [];
+            if (next.repeat !== 'weekly') next.weekdays = [];
             routines = routines.map(item => String(item.id) === String(id) ? next : item);
             persist(); render();
             return {id:next.id,title:next.title};
