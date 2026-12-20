@@ -255,3 +255,32 @@ test('Jarvis chat messages retain natural height in a long scrolling conversatio
  assert.ok(rule.includes('flex-shrink:0'));
  assert.ok(rule.includes('overflow:visible'));
 });
+
+test('rejects invalid task times instead of persisting them',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const created=await a.createTask({title:'تست',time:'25:90'});
+ assert.equal(created.ok,false);
+ assert.equal(created.error.code,'VALIDATION');
+});
+test('rejects invalid monthly routine edits',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const created=await a.createRoutine({title:'مطالعه',repeat:'monthly'});
+ const result=await a.updateRoutine(created.data.id,{monthlyMode:'random'});
+ assert.equal(result.ok,false);
+ assert.equal(result.error.code,'VALIDATION');
+});
+test('pending confirmations expire after ten minutes',async()=>{
+ const a=new InMemoryAuraAdapter();
+ let current=new Date('2026-12-20T12:00:00');
+ const e=new JarvisEngine({adapter:a,permissions:new PermissionManager({confirm:async()=>true}),clock:()=>current,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('تسک جدید بساز: تست');
+ current=new Date(current.getTime()+11*60*1000);
+ const result=await e.confirm(proposal.confirmation.id);
+ assert.match(result.text,/مهلت تأیید/);
+ assert.equal((await a.listTasks()).data.length,0);
+});
+test('analysis reports the local calendar date without UTC day rollover',()=>{
+ const now=new Date(2026,11,20,12,0,0);
+ const a=analyzeWorkspace([{id:'1',title:'الف',date:'2026-12-20',time:'10:00'},{id:'2',title:'ب',date:'2026-12-20',time:'10:00'}],[],now);
+ assert.equal(a.conflicts[0].date, '2026-12-20');
+});
