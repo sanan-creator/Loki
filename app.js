@@ -1718,6 +1718,8 @@
             const current = routines.find(item => String(item.id) === String(id));
             if (!current) throw new Error('روتین موردنظر پیدا نشد.');
             const next = {...current,...patch,modifiedAt:Date.now()};
+            if (patch.repeat === 'weekly') { next.weekdays = [...new Set((patch.weekdays || []).map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))]; if (!next.weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.'); next.weekday = next.weekdays[0]; }
+            if (patch.repeat === 'daily') next.weekdays = [];
             routines = routines.map(item => String(item.id) === String(id) ? next : item);
             persist(); render();
             return {id:next.id,title:next.title};
