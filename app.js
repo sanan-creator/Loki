@@ -1695,16 +1695,24 @@
           },
           createRoutine: async input => {
             const now = Date.now();
+            const title = String(input.title || '').trim();
+            const repeat = ['daily','weekly','monthly'].includes(input.repeat) ? input.repeat : 'daily';
+            const weekdays = Array.isArray(input.weekdays) ? [...new Set(input.weekdays.map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))] : [];
+            const time = /^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.time || '') ? input.time : '09:00';
+            if (!title) throw new Error('عنوان روتین الزامی است.');
+            if (repeat === 'weekly' && !weekdays.length) throw new Error('برای روتین هفتگی حداقل یک روز انتخاب کن.');
             const item = {
-              id:uid(), title:String(input.title || '').trim(), notes:'',
-              category:'personal', time:'09:00', repeat:'daily', weekdays:[],
-              weekday:new Date().getDay(), monthDay:jalaliParts(new Date()).day,
-              monthlyMode:'specificDay', monthlyPolicy:'lastDay',
-              confirm:false, completedDates:[], enabled:true, createdAt:now, modifiedAt:now
+              id:uid(), title, notes:String(input.notes || '').trim(),
+              category:['personal','study','work','health'].includes(input.category) ? input.category : 'personal',
+              time, repeat, weekdays,
+              weekday:weekdays[0] ?? (Number.isInteger(Number(input.weekday)) ? Number(input.weekday) : new Date().getDay()),
+              monthDay:Math.min(31,Math.max(1,Number(input.monthDay)||jalaliParts(new Date()).day)),
+              monthlyMode:['firstDay','lastDay','specificDay'].includes(input.monthlyMode) ? input.monthlyMode : 'specificDay',
+              monthlyPolicy:input.monthlyPolicy === 'firstDay' ? 'firstDay' : 'lastDay',
+              confirm:!!input.confirm, completedDates:[], enabled:true, createdAt:now, modifiedAt:now
             };
-            if (!item.title) throw new Error('عنوان روتین الزامی است.');
             routines.unshift(item); persist(); render();
-            return {id:item.id,title:item.title};
+            return {id:item.id,title:item.title,time:item.time,repeat:item.repeat,weekdays:item.weekdays};
           },
           updateRoutine: async (id, patch) => {
             const current = routines.find(item => String(item.id) === String(id));
