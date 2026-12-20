@@ -1604,7 +1604,7 @@
         </div>
         <div id="jarvisStatus" class="assistant-status" role="status">${text('در حال آماده‌سازی دستیار…','Preparing assistant…')}</div>
         <div class="chat-log" id="chatLog" aria-live="polite">
-          <div class="bubble bot">${text('سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\\nدرخواستت را بنویس تا شروع کنیم.','Hello! I’m Jarvis, A.U.R.A’s smart assistant.\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\\nWrite your request to get started.')}</div>
+          <div class="bubble bot">${text('سلام! من Jarvis هستم، دستیار هوشمند A.U.R.A.\nمی‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید را برنامه‌ریزی کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و وضعیت برنامه‌ات را تحلیل کنم.\nدرخواستت را بنویس تا شروع کنیم.','Hello! I’m Jarvis, A.U.R.A’s smart assistant.\nI can manage tasks and routines, plan new tasks, find overdue work and time conflicts, and analyze your schedule.\nWrite your request to get started.')}</div>
         </div>
         <div id="jarvisPending" class="jarvis-pending" hidden></div>
         <form class="chat-form" id="chatForm">
@@ -3179,77 +3179,6 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       date:dateKey(date),
       time
     };
-  }
-
-  let jarvisPendingAction = null;
-
-  function assistantSend(input) {
-    const log = $('#chatLog');
-    const add = (who,msg) => {
-      log.insertAdjacentHTML('beforeend', `<div class="bubble ${who}">${escapeHtml(msg)}</div>`);
-      log.scrollTop = log.scrollHeight;
-    };
-    const normalized = input.trim().toLowerCase();
-    add('user',input);
-
-    if (jarvisPendingAction && /^(تأیید|تایید|بله|آره|اره|انجام بده|ثبت کن|yes|y|confirm|do it)$/i.test(normalized)) {
-      const action = jarvisPendingAction;
-      jarvisPendingAction = null;
-      if (action.type === 'task') {
-        tasks.unshift({
-          id:uid(), title:action.title, notes:'',
-          category:/درس|ریاضی|مطالعه|study|math/.test(action.source.toLowerCase())?'study':'personal',
-          priority:'normal', date:action.date, time:action.time,
-          done:false, createdAt:Date.now(), modifiedAt:Date.now()
-        });
-        persist();
-        const taskCount = $('#taskCount');
-        if (taskCount) taskCount.textContent = tasks.filter(t=>!t.done).length;
-        add('bot',text(
-          `تسک «${action.title}» ثبت شد · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`,
-          `Task “${action.title}” was created · ${jalaliLabel(parseKey(action.date),false)}${action.time?' · '+action.time:''}`
-        ));
-      } else if (action.type === 'routine') {
-        add('bot',text('فرم ساخت روتین باز شد؛ جزئیات را تکمیل و دکمه ذخیره را بزن.','The routine form is ready. Complete its details and press Save.'));
-        setPage('routines');
-        openModal('routine');
-      }
-      return;
-    }
-
-    if (jarvisPendingAction && /^(لغو|نه|خیر|بی‌خیال|انصراف|cancel|no|n)$/i.test(normalized)) {
-      jarvisPendingAction = null;
-      add('bot',text('درخواست لغو شد؛ تغییری اعمال نکردم.','Cancelled. No changes were made.'));
-      return;
-    }
-
-    const parsed = parseNatural(input);
-    if (parsed.type === 'list') {
-      const open = tasks.filter(t=>!t.done);
-      add('bot',open.length?open.map((t,i)=>`${i+1}. ${t.title}`).join(' · '):text('کار بازی نداری.','You have no open tasks.'));
-      return;
-    }
-
-    if (parsed.type === 'routine') {
-      jarvisPendingAction = {type:'routine'};
-      add('bot',text('درخواست ساخت روتین است. اگر تأیید می‌کنی «تأیید» را بنویس؛ برای لغو «لغو» را بفرست.','You asked to create a routine. Type “confirm” to open the routine form, or “cancel”.'));
-      return;
-    }
-
-    if (parsed.type === 'task' && parsed.title) {
-      jarvisPendingAction = {...parsed, type:'task', source:input};
-      add('bot',text(
-        `می‌خواهی این تسک ثبت شود؟ «${parsed.title}» · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}. برای ثبت «تأیید» و برای لغو «لغو» را بنویس.`,
-        `Create this task? “${parsed.title}” · ${jalaliLabel(parseKey(parsed.date),false)}${parsed.time?' · '+parsed.time:''}. Type “confirm” or “cancel”.`
-      ));
-      return;
-    }
-
-    jarvisPendingAction = null;
-    add('bot',text(
-      'پیامت را دریافت کردم. در این نسخه، اتصال مدل هوش مصنوعی مکالمه‌ای هنوز پیکربندی نشده؛ بنابراین فقط درخواست‌های پشتیبانی‌شده را انجام می‌دهم و هیچ تغییری را بدون تأیید ثبت نمی‌کنم.',
-      'I received your message. A conversational AI model is not configured in this release, so I can only handle supported requests and will never apply a change without confirmation.'
-    ));
   }
 
   document.addEventListener('click',e=>{
