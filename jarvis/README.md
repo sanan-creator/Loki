@@ -23,7 +23,7 @@ The branch now includes an OpenAI Responses API client and a separate Cloudflare
 - The default model is `gpt-6.2-sol` with low reasoning effort. The model can be changed through the Worker variable `OPENAI_MODEL`.
 - Structured Outputs constrain the model to known Jarvis intents. The model cannot execute actions directly; the existing permission layer still requires confirmation before any task or routine mutation.
 - By default, only the current message is sent. The demo has an unchecked consent option to send the recent conversation and a small, sanitized workspace summary for better context.
-- Responses API requests set `store: false`. This does not mean zero data processing or zero abuse-monitoring retention; review current OpenAI API data controls before enabling real user data.
+- Responses API requests set `store: false` and request the `omni-moderation-latest` safety check for both input and generated output. High-risk categories are blocked with a short safe response. This is a baseline safeguard, not a complete under-18 safety program. It does not mean zero data processing or zero abuse-monitoring retention; review current OpenAI API data controls before enabling real user data.
 
 ### Required configuration before any deployment
 
