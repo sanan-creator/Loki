@@ -47,7 +47,7 @@ export class JarvisEngine {
       case 'task.list': response=await this.listTasks();break;
       case 'routine.list': response=await this.listRoutines();break;
       case 'calendar.read': response=await this.readCalendar();break;
-      case 'routine.create': response=await this.propose('routine.create',intent.payload,`این روتین ساخته شود؟ «${intent.payload.title}»`);break;
+      case 'routine.create': response=await this.propose('routine.create',intent.payload,`این روتین ساخته شود؟\\nعنوان: «${intent.payload.title}»\\nزمان: ${intent.payload.time||'09:00'}\\nتکرار: ${intent.payload.repeat==='weekly'?'هفتگی':intent.payload.repeat==='monthly'?'ماهانه':'هر روز'}${intent.payload.weekdays?.length?'\\nروزها: '+intent.payload.weekdays.join('، '):''}`);break;
       case 'routine.delete': response=await this.proposeRoutineDelete(intent.query);break;
       case 'task.update': response=await this.proposeTaskUpdate(intent.query,intent.patch);break;
       case 'analysis': response=await this.runAnalysis();break;
@@ -74,7 +74,7 @@ export class JarvisEngine {
       case 'calendar.read': return { type:'calendar.read' };
       case 'analysis': return { type:'analysis' };
       case 'task.create': return { type:'task.create', payload:{ title:cleanText(payload.title), description:cleanText(payload.description), date:cleanText(payload.date), time:cleanText(payload.time), priority:['low','normal','high'].includes(payload.priority)?payload.priority:'normal', category:cleanText(payload.category)||'personal' } };
-      case 'routine.create': return { type:'routine.create', payload:{ title:cleanText(payload.title) } };
+      case 'routine.create': return { type:'routine.create', payload:{ title:cleanText(payload.title), category:cleanText(payload.category)||'personal', time:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(payload.time)?payload.time:'09:00', repeat:['daily','weekly','monthly'].includes(payload.repeat)?payload.repeat:'daily', weekdays:Array.isArray(payload.weekdays)?payload.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6):[], weekday:Number.isInteger(Number(payload.weekday))?Number(payload.weekday):new Date().getDay(), monthDay:Number.isInteger(Number(payload.monthDay))?Math.min(31,Math.max(1,Number(payload.monthDay))):1, monthlyMode:['firstDay','lastDay','specificDay'].includes(payload.monthlyMode)?payload.monthlyMode:'specificDay', monthlyPolicy:payload.monthlyPolicy==='firstDay'?'firstDay':'lastDay', confirm:!!payload.confirm } };
       case 'task.complete':
       case 'task.delete':
       case 'routine.delete':
