@@ -107,3 +107,9 @@ test('weekly routine without selected weekdays asks for clarification',()=>{
  const x=parseIntent('یه روتین بساز مطالعه هر هفته ساعت 7pm',fixed());
  assert.equal(x.type,'clarify');
 });
+
+test('does not confuse Monday with Saturday in weekly routines',()=>{
+ const x=parseIntent('روتین بساز مطالعه دوشنبه هر هفته ساعت 8am',fixed());
+ assert.equal(x.type,'routine.create');
+ assert.deepEqual(x.payload.weekdays,[1]);
+});
