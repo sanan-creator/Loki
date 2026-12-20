@@ -8,11 +8,13 @@
 <body>
   <main class="shell">
     <header class="top"><div class="mark">J</div><div><h1>Jarvis</h1><p>دستیار هوشمند A.U.R.A</p></div><span class="mode">حالت آزمایشی</span></header>
-    <section class="intro"><h2>سلام، من جارویس هستم.</h2><p>می‌توانم اطلاعات فضای کاری نمونه را بررسی کنم و تغییرات را فقط پس از تأیید تو انجام بدهم.</p></section>
-    <section id="chat" class="chat" aria-live="polite"><div class="message bot">سلام! برای شروع بگو «تسک‌هایم را نشان بده» یا «برنامه‌ام را تحلیل کن».</div></section>
+    <section class="intro"><h2>سلام، من جارویس هستم.</h2><p>می‌توانم به زبان طبیعی گفت‌وگو کنم، برنامه را تحلیل کنم و تغییرات را فقط پس از تأیید تو انجام بدهم.</p></section>
+    <p id="ai-status" class="status" role="status">در حال بررسی اتصال هوش مصنوعی…</p>
+    <label class="privacy"><input id="share-context" type="checkbox" disabled> برای پاسخ دقیق‌تر، خلاصه گفت‌وگو و اطلاعات کاری هم به API ارسال شود.</label>
+    <section id="chat" class="chat" aria-live="polite"><div class="message bot">سلام! برای شروع بگو چه کمکی از دستم برمی‌آید.</div></section>
     <div id="pending" class="pending" hidden></div>
     <form id="composer" class="composer"><input id="prompt" autocomplete="off" placeholder="درخواستت را بنویس…" aria-label="پیام به جارویس"><button>ارسال</button></form>
-    <footer>این صفحه نسخه مستقل آزمایشی است و به اطلاعات واقعی A.U.R.A متصل نیست.</footer>
+    <footer>این صفحه نسخه مستقل آزمایشی است و از داده‌های نمونه استفاده می‌کند. پیام ارسالی برای پاسخ‌گویی به OpenAI فرستاده می‌شود. هیچ تغییری بدون تأیید اجرا نمی‌شود.</footer>
   </main>
   <script type="module" src="./app.js"></script>
 </body></html>
