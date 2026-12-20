@@ -320,16 +320,16 @@ test('AI weekday-only routine edit is normalized to a weekly schedule',()=>{
 test('routine creation confirmation uses real line breaks',async()=>{
  const e=new JarvisEngine({adapter:new InMemoryAuraAdapter(),clock:fixed,memory:{add(){},recent(){return []}}});
  const result=await e.respond('روتین جدید بساز: مطالعه روزانه');
- assert.ok(result.text.includes('\\n'));
- assert.equal(result.text.includes('\\\\n'),false);
-});
+ const newline=String.fromCharCode(10),literalSlashN=String.fromCharCode(92)+'n';
+ assert.ok(result.text.includes(newline));
+ assert.equal(result.text.includes(literalSlashN),false);
 test('AI fallback message uses a real line break',async()=>{
  const e=new JarvisEngine({adapter:new InMemoryAuraAdapter(),clock:fixed,memory:{add(){},recent(){return []}},ai:{interpret:async()=>{throw new Error('offline');}}});
  const result=await e.respond('سلام جارویس');
  assert.equal(result.aiFallback,true);
- assert.ok(result.text.includes('\\n'));
- assert.equal(result.text.includes('\\\\n'),false);
-});
+ const newline=String.fromCharCode(10),literalSlashN=String.fromCharCode(92)+'n';
+ assert.ok(result.text.includes(newline));
+ assert.equal(result.text.includes(literalSlashN),false);
 test('weekday-only adapter update changes a daily routine to weekly',async()=>{
  const a=new InMemoryAuraAdapter();
  const created=await a.createRoutine({title:'ورزش',repeat:'daily'});
