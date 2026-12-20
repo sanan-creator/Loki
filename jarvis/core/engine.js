@@ -126,8 +126,18 @@ export class JarvisEngine {
   }
   async proposeRoutineDelete(query){const r=await this.adapter.listRoutines();if(!r.ok)return {text:'دریافت روتین‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(x=>cleanText(x.title||x.name).toLowerCase().includes(q));if(matches.length!==1)return {text:matches.length?'چند روتین مشابه پیدا شد؛ عنوان دقیق‌تری بگو.':'روتین موردنظر پیدا نشد.'};const item=matches[0];return this.propose('routine.delete',{id:item.id,title:item.title||item.name},`حذف روتین «${item.title||item.name}» را تأیید می‌کنی؟`);}
   async proposeByQuery(action,query){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تسک‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(t=>cleanText(t.title).toLowerCase().includes(q)||q.includes(cleanText(t.title).toLowerCase()));if(matches.length!==1)return {text:matches.length?`چند تسک مشابه پیدا شد: ${matches.map(x=>x.title).join('، ')}. لطفاً عنوان دقیق‌تری بگو.`:'تسک موردنظر پیدا نشد.'};const task=matches[0];return action==='task.complete'?this.propose(action,{id:task.id,title:task.title,completed:true},`تسک «${task.title}» تکمیل شود؟`):this.propose(action,{id:task.id,title:task.title},`حذف تسک «${task.title}» را تأیید می‌کنی؟`);}
-  async propose(action,payload,text){const id=makeId();this.pending.set(id,{action,payload,createdAt:this.clock().toISOString()});return {text,pending:true,confirmation:{id,action,payload,policy:this.permissions.policy(action)}};}
-  async confirm(id){const item=this.pending.get(id);if(!item)return {text:'این درخواست منقضی شده یا قبلاً پردازش شده است.'};this.pending.delete(id);const auth=await this.permissions.authorize(item.action,item.payload);if(!auth.allowed)return {text:'عملیات انجام نشد؛ تأیید لازم صادر نشد.'};let r;
+  async propose(action,payload,text){
+    const now=this.clock().getTime(),ttl=10*60*1000;
+    for(const [key,item] of this.pending){
+      const created=new Date(item.createdAt).getTime();
+      if(!Number.isFinite(created)||now-created>ttl)this.pending.delete(key);
+    }
+    while(this.pending.size>=20)this.pending.delete(this.pending.keys().next().value);
+    const id=makeId();
+    this.pending.set(id,{action,payload,createdAt:this.clock().toISOString()});
+    return {text,pending:true,confirmation:{id,action,payload,policy:this.permissions.policy(action)}};
+  }
+  async confirm(id){const item=this.pending.get(id);if(!item)return {text:'این درخواست منقضی شده یا قبلاً پردازش شده است.'};this.pending.delete(id);const created=new Date(item.createdAt).getTime();if(!Number.isFinite(created)||this.clock().getTime()-created>10*60*1000)return {text:'مهلت تأیید این درخواست تمام شده است؛ لطفاً درخواست را دوباره ثبت کن.'};const auth=await this.permissions.authorize(item.action,item.payload);if(!auth.allowed)return {text:'عملیات انجام نشد؛ تأیید لازم صادر نشد.'};let r;
     switch(item.action){case'task.create':r=await this.adapter.createTask(item.payload);break;case'task.complete':r=await this.adapter.completeTask(item.payload.id,true);break;case'task.delete':r=await this.adapter.deleteTask(item.payload.id);break;case'task.update':r=await this.adapter.updateTask(item.payload.id,item.payload.patch);break;case'routine.create':r=await this.adapter.createRoutine(item.payload);break;case'routine.delete':r=await this.adapter.deleteRoutine(item.payload.id);break;case'routine.update':r=await this.adapter.updateRoutine(item.payload.id,item.payload.patch);break;default:return {text:'این عملیات پشتیبانی نمی‌شود.'};}
     return r.ok?{text:item.action==='task.create'?'تسک با موفقیت ساخته شد.':item.action==='task.complete'?'تسک تکمیل شد.':item.action==='task.delete'?'تسک حذف شد.':item.action==='task.update'?'تسک ویرایش شد.':item.action==='routine.create'?'روتین ساخته شد.':item.action==='routine.update'?'روتین ویرایش شد.':'روتین حذف شد.',data:r.data}:{text:`عملیات ناموفق بود: ${r.error.message}`};
   }
