@@ -20,8 +20,10 @@ export class InMemoryAuraAdapter {
   async createRoutine(input) {
     const title=cleanText(input?.title);
     if(!title)return resultError('VALIDATION','عنوان روتین الزامی است.');
+    if(input.repeat&&!['daily','weekly','monthly'].includes(input.repeat))return resultError('VALIDATION','نوع تکرار روتین معتبر نیست.');
+    if(input.weekdays!==undefined&&(!Array.isArray(input.weekdays)||input.weekdays.some(day=>!Number.isInteger(Number(day))||Number(day)<0||Number(day)>6)))return resultError('VALIDATION','روزهای هفته معتبر نیستند.');
     const repeat=['daily','weekly','monthly'].includes(input.repeat)?input.repeat:'daily';
-    const weekdays=Array.isArray(input.weekdays)?[...new Set(input.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))]:[];
+    const weekdays=Array.isArray(input.weekdays)?[...new Set(input.weekdays.map(Number))]:[];
     if(repeat==='weekly'&&!weekdays.length)return resultError('VALIDATION','برای روتین هفتگی حداقل یک روز انتخاب کن.');
     if(input.time&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time))return resultError('VALIDATION','ساعت روتین معتبر نیست.');
     if(input.monthlyMode&&!['firstDay','lastDay','specificDay'].includes(input.monthlyMode))return resultError('VALIDATION','نوع تکرار ماهانه معتبر نیست.');
