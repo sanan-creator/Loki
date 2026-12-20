@@ -1021,6 +1021,11 @@
       assistant: assistantPage,
       settings: settingsPage
     }[page] || dashboardPage)();
+    if (page === 'assistant') initializeJarvisWorkspace().catch(error => {
+      console.error('A.U.R.A JARVIS INIT ERROR:', error);
+      const status = $('#jarvisStatus');
+      if (status) status.textContent = text('جارویس نتوانست راه‌اندازی شود. صفحه را دوباره باز کن.','Jarvis could not initialize. Reopen this page.');
+    });
   }
 
   function taskRow(t,card=false) {
@@ -1593,25 +1598,208 @@
       <div class="assistant-box">
         <div class="assistant-intro">
           <div class="assistant-orb"><img src="jarvis-logo.jpg?v=22" alt="Jarvis J emblem"></div>
-          <div class="eyebrow">JARVIS / PERSONAL ASSISTANT</div>
+          <div class="eyebrow">JARVIS / A.U.R.A INTELLIGENCE</div>
           <h2>Jarvis</h2>
-          <p>${text(
-            'درخواستت را به زبان طبیعی بنویس. پیش از هر تغییر در کارها یا روتین‌ها، تأییدت را می‌گیرم.',
-            'Write naturally. I will ask for confirmation before changing tasks or routines.'
-          )}</p>
+          <p>${text('دستیار فضای کاری A.U.R.A؛ برای گفت‌وگو، بررسی تسک‌ها و روتین‌ها، تحلیل برنامه و پیشنهاد تغییرات.','Your A.U.R.A workspace assistant for conversation, task and routine review, planning, and proposed changes.')}</p>
         </div>
-        <div class="chat-log" id="chatLog">
-          <div class="bubble bot">${text(
-            'سلام. می‌توانم کارهای باز را مرور کنم و برای ثبت کار یا شروع ساخت روتین، ابتدا جزئیات را با تو هماهنگ کنم. برای انجام هر تغییر، تأیید لازم است.',
-            'Hello. I can review open tasks and prepare task or routine changes. I will always ask before applying a change.'
-          )}</div>
+        <div id="jarvisStatus" class="assistant-status" role="status">${text('در حال آماده‌سازی دستیار…','Preparing assistant…')}</div>
+        <div class="chat-log" id="chatLog" aria-live="polite">
+          <div class="bubble bot">${text('سلام! می‌توانم تسک‌ها و روتین‌های واقعی همین فضای A.U.R.A را بررسی کنم. هر تغییری فقط پس از تأیید تو انجام می‌شود.','Hello! I can review the real tasks and routines in this A.U.R.A workspace. Changes are only applied after your confirmation.')}</div>
         </div>
+        <div id="jarvisPending" class="jarvis-pending" hidden></div>
         <form class="chat-form" id="chatForm">
-          <input id="chatInput" autocomplete="off" placeholder="${text('پیامت را اینجا بنویس...','Write your message...')}">
-          <button class="primary-btn">${text('ارسال','Send')}</button>
+          <input id="chatInput" maxlength="1500" autocomplete="off" placeholder="${text('مثلاً برنامه امروز را تحلیل کن…','e.g. Analyze my schedule for today…')}">
+          <button class="primary-btn" type="submit">${text('ارسال','Send')}</button>
         </form>
+        <p class="assistant-privacy-note">${text('در این مرحله پردازش پایه داخل برنامه انجام می‌شود؛ اتصال API خارجی تا تأیید و پیکربندی امن جداگانه غیرفعال است.','Basic processing runs inside the app at this stage. External API access remains disabled until separately approved and securely configured.')}</p>
       </div>
     `;
+  }
+
+  let jarvisRuntimePromise = null;
+  let jarvisEngineInstance = null;
+
+  async function initializeJarvisWorkspace() {
+    const log = $('#chatLog');
+    const form = $('#chatForm');
+    if (!log || !form) return;
+    if (form.dataset.jarvisBound === 'true') return;
+    form.dataset.jarvisBound = 'true';
+
+    if (!jarvisRuntimePromise) {
+      jarvisRuntimePromise = Promise.all([
+        import('./jarvis/core/engine.js'),
+        import('./jarvis/core/adapter.js'),
+        import('./jarvis/core/permissions.js'),
+        import('./jarvis/core/memory.js')
+      ]).then(([engineModule, adapterModule, permissionModule, memoryModule]) => {
+        const host = {
+          listTasks: async () => tasks.map(item => ({
+            id:String(item.id), title:item.title, description:item.notes || '',
+            date:item.date || '', time:item.time || '',
+            priority:item.priority === 'urgent' ? 'high' : (item.priority || 'normal'),
+            category:item.category || 'personal', completed:!!item.done,
+            createdAt:item.createdAt, updatedAt:item.modifiedAt
+          })),
+          listRoutines: async () => routines.map(item => ({
+            ...item, id:String(item.id), title:item.title || item.name || ''
+          })),
+          createTask: async input => {
+            const now = Date.now();
+            const item = {
+              id:uid(), title:String(input.title || '').trim(),
+              notes:String(input.description || ''), category:['personal','study','work','health'].includes(input.category)?input.category:'personal',
+              priority:input.priority === 'high' ? 'urgent' : (['low','normal'].includes(input.priority)?input.priority:'normal'),
+              date:input.date || '', time:input.time || '', done:false, createdAt:now, modifiedAt:now
+            };
+            if (!item.title) throw new Error('عنوان تسک الزامی است.');
+            tasks.unshift(item); persist(); render();
+            return {id:item.id,title:item.title};
+          },
+          updateTask: async (id, patch) => {
+            const current = tasks.find(item => String(item.id) === String(id));
+            if (!current) throw new Error('تسک موردنظر پیدا نشد.');
+            const next = {...current};
+            if (patch.title) next.title = String(patch.title).trim();
+            if (patch.description !== undefined) next.notes = String(patch.description || '');
+            if (patch.date !== undefined) next.date = patch.date || '';
+            if (patch.time !== undefined) next.time = patch.time || '';
+            if (patch.priority) next.priority = patch.priority === 'high' ? 'urgent' : patch.priority;
+            next.modifiedAt = Date.now();
+            tasks = tasks.map(item => String(item.id) === String(id) ? next : item);
+            persist(); render();
+            return {id:next.id,title:next.title};
+          },
+          completeTask: async (id, completed = true) => {
+            const current = tasks.find(item => String(item.id) === String(id));
+            if (!current) throw new Error('تسک موردنظر پیدا نشد.');
+            tasks = tasks.map(item => String(item.id) === String(id) ? {...item,done:!!completed,modifiedAt:Date.now()} : item);
+            persist(); render();
+            return {id:String(id),completed:!!completed};
+          },
+          deleteTask: async id => {
+            const item = tasks.find(entry => String(entry.id) === String(id));
+            if (!item) throw new Error('تسک موردنظر پیدا نشد.');
+            deletions = deletions.filter(entry => !(entry.kind === 'task' && String(entry.id) === String(id)));
+            deletions.push({kind:'task',id:String(id),deletedAt:Date.now()});
+            tasks = tasks.filter(entry => String(entry.id) !== String(id));
+            render(); persist({immediateCloudSync:true});
+            return {id:String(id),title:item.title};
+          },
+          createRoutine: async input => {
+            const now = Date.now();
+            const item = {
+              id:uid(), title:String(input.title || '').trim(), notes:'',
+              category:'personal', time:'09:00', repeat:'daily', weekdays:[],
+              weekday:new Date().getDay(), monthDay:jalaliParts(new Date()).day,
+              monthlyMode:'specificDay', monthlyPolicy:'lastDay',
+              confirm:false, completedDates:[], enabled:true, createdAt:now, modifiedAt:now
+            };
+            if (!item.title) throw new Error('عنوان روتین الزامی است.');
+            routines.unshift(item); persist(); render();
+            return {id:item.id,title:item.title};
+          },
+          updateRoutine: async (id, patch) => {
+            const current = routines.find(item => String(item.id) === String(id));
+            if (!current) throw new Error('روتین موردنظر پیدا نشد.');
+            const next = {...current,...patch,modifiedAt:Date.now()};
+            routines = routines.map(item => String(item.id) === String(id) ? next : item);
+            persist(); render();
+            return {id:next.id,title:next.title};
+          },
+          deleteRoutine: async id => {
+            const item = routines.find(entry => String(entry.id) === String(id));
+            if (!item) throw new Error('روتین موردنظر پیدا نشد.');
+            deletions = deletions.filter(entry => !(entry.kind === 'routine' && String(entry.id) === String(id)));
+            deletions.push({kind:'routine',id:String(id),deletedAt:Date.now()});
+            routines = routines.filter(entry => String(entry.id) !== String(id));
+            render(); persist({immediateCloudSync:true});
+            return {id:String(id),title:item.title};
+          }
+        };
+        const adapter = new adapterModule.AuraHostAdapter(host);
+        const permissions = new permissionModule.PermissionManager({
+          confirm: async ({action,payload}) => window.confirm(text(
+            'تغییر زیر در A.U.R.A انجام شود؟\\n'+action+' · '+(payload?.title || ''),
+            'Apply this change in A.U.R.A?\\n'+action+' · '+(payload?.title || '')
+          )),
+          strongConfirm: async ({action,payload}) => window.confirm(text(
+            'این عملیات حساس است و قابل بازگشت خودکار نیست. دوباره تأیید می‌کنی؟\\n'+action+' · '+(payload?.title || ''),
+            'This is a sensitive action and cannot be automatically undone. Confirm again?\\n'+action+' · '+(payload?.title || '')
+          ))
+        });
+        const memory = new memoryModule.ConversationMemory({key:'aura_jarvis_memory_v1',limit:60});
+        jarvisEngineInstance = new engineModule.JarvisEngine({adapter,permissions,memory});
+        return jarvisEngineInstance;
+      });
+    }
+    const engine = await jarvisRuntimePromise;
+    const status = $('#jarvisStatus');
+    if (status) status.textContent = text(
+      cloudUser ? 'به فضای کاری حساب واردشده متصل است؛ پردازش پایه فعال است.' : 'به فضای کاری محلی این دستگاه متصل است؛ برای همگام‌سازی ابری وارد حساب شو.',
+      cloudUser ? 'Connected to the signed-in workspace; basic processing is active.' : 'Connected to this device’s local workspace; sign in for cloud-synced data.'
+    );
+
+    const addBubble = (who, message) => {
+      const currentLog = $('#chatLog');
+      if (!currentLog) return;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble ' + who;
+      bubble.textContent = String(message || '');
+      currentLog.appendChild(bubble);
+      currentLog.scrollTop = currentLog.scrollHeight;
+    };
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const input = $('#chatInput');
+      const send = form.querySelector('button');
+      const value = input?.value.trim();
+      if (!value || !send) return;
+      input.value = '';
+      addBubble('user',value);
+      send.disabled = true;
+      try {
+        const response = await engine.respond(value);
+        addBubble('bot',response.text);
+        const pending = $('#jarvisPending');
+        if (pending) {
+          pending.replaceChildren();
+          pending.hidden = !response.pending;
+          if (response.pending && response.confirmation) {
+            const label = document.createElement('p');
+            label.textContent = text('برای ادامه، ابتدا درخواست را بررسی و تأیید کن.','Review and confirm this proposed change to continue.');
+            const approve = document.createElement('button');
+            approve.type = 'button'; approve.className = 'primary-btn';
+            approve.textContent = text('تأیید و ادامه','Confirm and continue');
+            approve.addEventListener('click', async () => {
+              approve.disabled = true;
+              try {
+                const result = await engine.confirm(response.confirmation.id);
+                addBubble('bot',result.text);
+                pending.hidden = true;
+                render();
+              } catch (error) {
+                addBubble('bot',error?.message || text('عملیات انجام نشد.','The action could not be completed.'));
+                approve.disabled = false;
+              }
+            });
+            const cancel = document.createElement('button');
+            cancel.type = 'button'; cancel.className = 'secondary-btn';
+            cancel.textContent = text('لغو','Cancel');
+            cancel.addEventListener('click', () => {
+              addBubble('bot',engine.cancel(response.confirmation.id).text);
+              pending.hidden = true;
+            });
+            pending.append(label,approve,cancel);
+          }
+        }
+      } catch (error) {
+        addBubble('bot',text('خطا در پردازش درخواست: ','Could not process the request: ')+(error?.message || 'Unknown error'));
+      } finally {
+        send.disabled = false;
+        input?.focus();
+      }
+    });
   }
 
   const DEVICE_NOTIFICATION_PREFERENCE_KEY = 'aura_device_notifications_enabled_v1';
