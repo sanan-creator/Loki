@@ -24,7 +24,7 @@ export function parseIntent(message, now=new Date()) {
     if(payload.repeat==='weekly'&&!payload.weekdays.length) return {type:'clarify',reply:'برای روتین هفتگی، روزهای هفته را هم مشخص کن؛ مثلاً شنبه و دوشنبه.'};
     return {type:'routine.create',payload};
   }
-  const routineUpdate=parseRoutineUpdate(raw);
+  const routineUpdate=/^(?:روتین|برنامه)\s+/i.test(raw)?parseRoutineUpdate(raw):null;
   if(routineUpdate){
     if(routineUpdate.patch.repeat==='weekly'&&!routineUpdate.patch.weekdays?.length)
       return {type:'clarify',reply:'روتین را هفتگی می‌کنم؛ اما روزهای هفته را هم مشخص کن، مثلاً شنبه و یکشنبه.'};
