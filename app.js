@@ -1792,6 +1792,9 @@
     const engine = await runtimePromise;
     if (jarvisWorkspaceIdentity !== workspaceIdentity || jarvisEngineInstance !== engine) return;
     form.querySelectorAll('input,button').forEach(control => { control.disabled = false; });
+    const trimChatLog = (target = log) => {
+      while (target.children.length > 60) target.firstElementChild?.remove();
+    };
     const savedConversation = engine.memory.getAll();
     log.replaceChildren();
     for (const entry of savedConversation) {
@@ -1815,6 +1818,7 @@
       log.appendChild(welcomeBubble);
       try { localStorage.setItem(introKey, '1'); } catch {}
     }
+    trimChatLog();
     log.scrollTop = log.scrollHeight;
     const pendingUi = $('#jarvisPending');
     pendingUi?.replaceChildren();
@@ -1842,6 +1846,7 @@
           reminderBubble.className = 'bubble bot';
           reminderBubble.textContent = reminder;
           log.appendChild(reminderBubble);
+          trimChatLog(log);
           log.scrollTop = log.scrollHeight;
         }
         try { localStorage.setItem(overdueReminderKey, '1'); } catch {}
@@ -1857,6 +1862,7 @@
       bubble.className = 'bubble ' + who;
       bubble.textContent = String(message || '');
       currentLog.appendChild(bubble);
+      trimChatLog(currentLog);
       currentLog.scrollTop = currentLog.scrollHeight;
     };
     if (form.dataset.jarvisBound === 'true') return;
