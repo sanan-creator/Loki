@@ -102,15 +102,27 @@ export class JarvisEngine {
     const r=await this.adapter.listRoutines();
     if(!r.ok)return {text:'دریافت روتین‌ها ناموفق بود.'};
     const q=cleanText(query).toLowerCase();
+    if(!q)return {text:'نام روتینی را که می‌خواهی ویرایش کنی مشخص کن.'};
     const matches=r.data.filter(x=>cleanText(x.title||x.name).toLowerCase().includes(q)||q.includes(cleanText(x.title||x.name).toLowerCase()));
     if(matches.length!==1)return {text:matches.length?'چند روتین مشابه پیدا شد؛ نام دقیق‌تری بگو.':'روتین موردنظر پیدا نشد.'};
     const item=matches[0],next={...patch};
-    if(next.repeat==='weekly'&&!next.weekdays?.length)return {text:'برای روتین هفتگی، روزهای هفته را هم مشخص کن.'};
+    const repeat=next.repeat||item.repeat||'daily';
+    const weekdays=Array.isArray(next.weekdays)?next.weekdays:item.weekdays||[];
+    if(repeat==='weekly'&&!weekdays.length)return {text:'برای روتین هفتگی، روزهای هفته را هم مشخص کن.'};
     if(next.repeat==='daily')next.weekdays=[];
     const dayNames=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
-    const schedule=next.repeat==='weekly'?'هفتگی، روزهای '+next.weekdays.map(d=>dayNames[d]).join(' و '):next.repeat==='monthly'?'ماهانه':'هر روز';
+    let schedule=repeat==='weekly'?'هفتگی، روزهای '+weekdays.map(d=>dayNames[d]).join(' و '):repeat==='monthly'?'ماهانه':'هر روز';
+    if(repeat==='monthly'){
+      const mode=next.monthlyMode||item.monthlyMode||'specificDay';
+      schedule+=mode==='firstDay'?'، ابتدای ماه':mode==='lastDay'?'، انتهای ماه':'، روز '+(next.monthDay||item.monthDay||1)+' ماه';
+    }
     const payload={id:item.id,title:item.title||item.name,patch:next};
-    return this.propose('routine.update',payload,'تغییر روتین «'+payload.title+'» به '+schedule+(next.time?' ساعت '+next.time:'')+' را تأیید می‌کنی؟');
+    const changes=[];
+    if(next.repeat)changes.push('تکرار: '+schedule);else if(next.weekdays)changes.push('روزها: '+weekdays.map(d=>dayNames[d]).join(' و '));
+    if(next.time)changes.push('ساعت: '+next.time);
+    if(next.monthlyMode&&!next.repeat)changes.push('زمان‌بندی ماهانه: '+schedule);
+    const description=changes.length?changes.join('، '):'تنظیمات روتین';
+    return this.propose('routine.update',payload,'ویرایش روتین «'+payload.title+'» ('+description+') را تأیید می‌کنی؟');
   }
   async proposeRoutineDelete(query){const r=await this.adapter.listRoutines();if(!r.ok)return {text:'دریافت روتین‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(x=>cleanText(x.title||x.name).toLowerCase().includes(q));if(matches.length!==1)return {text:matches.length?'چند روتین مشابه پیدا شد؛ عنوان دقیق‌تری بگو.':'روتین موردنظر پیدا نشد.'};const item=matches[0];return this.propose('routine.delete',{id:item.id,title:item.title||item.name},`حذف روتین «${item.title||item.name}» را تأیید می‌کنی؟`);}
   async proposeByQuery(action,query){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تسک‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(t=>cleanText(t.title).toLowerCase().includes(q)||q.includes(cleanText(t.title).toLowerCase()));if(matches.length!==1)return {text:matches.length?`چند تسک مشابه پیدا شد: ${matches.map(x=>x.title).join('، ')}. لطفاً عنوان دقیق‌تری بگو.`:'تسک موردنظر پیدا نشد.'};const task=matches[0];return action==='task.complete'?this.propose(action,{id:task.id,title:task.title,completed:true},`تسک «${task.title}» تکمیل شود؟`):this.propose(action,{id:task.id,title:task.title},`حذف تسک «${task.title}» را تأیید می‌کنی؟`);}
