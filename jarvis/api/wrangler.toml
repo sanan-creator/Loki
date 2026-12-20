@@ -1,0 +1,12 @@
+name = "aura-jarvis-api"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+
+[vars]
+FIREBASE_PROJECT_ID = "loki-2d9d9"
+OPENAI_MODEL = "gpt-6.2-sol"
+RATE_LIMIT_PER_MINUTE = "12"
+
+# Set these in the separate Jarvis Worker environment before deployment:
+# OPENAI_API_KEY as a Secret
+# ALLOWED_ORIGINS as a comma-separated exact origin allowlist
