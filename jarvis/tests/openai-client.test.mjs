@@ -31,3 +31,14 @@ test('API client rejects non-success responses without exposing provider interna
  const client=new OpenAIJarvisClient({endpoint:'https://example.test',getIdToken:async()=>'token',fetchImpl:async()=>new Response(JSON.stringify({error:{message:'not authorized'}}),{status:401})});
  await assert.rejects(()=>client.interpret({message:'سلام'}),/نشست ورود معتبر نیست/);
 });
+
+import { shouldBlockModeration } from '../api/worker.js';
+
+test('minor safety moderation blocks high-risk categories',()=>{
+ assert.equal(shouldBlockModeration({'sexual/minors':true}),true);
+ assert.equal(shouldBlockModeration({'self-harm/intent':true}),true);
+ assert.equal(shouldBlockModeration({'illicit/violent':true}),true);
+ assert.equal(shouldBlockModeration({'violence/graphic':true}),true);
+ assert.equal(shouldBlockModeration({harassment:true}),false);
+ assert.equal(shouldBlockModeration({}),false);
+});
