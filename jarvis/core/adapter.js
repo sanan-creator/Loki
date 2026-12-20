@@ -17,7 +17,19 @@ export class InMemoryAuraAdapter {
   async updateTask(id, patch) { const i=this.tasks.findIndex(x=>x.id===id); if(i<0) return resultError('NOT_FOUND','تسک پیدا نشد.'); try { this.tasks[i]=normalizeTask({...this.tasks[i],...patch,id}); this.revision++; return resultOk(clone(this.tasks[i])); } catch(e) { return resultError('VALIDATION',e.message); } }
   async completeTask(id, completed=true) { return this.updateTask(id,{completed:!!completed}); }
   async deleteTask(id) { const i=this.tasks.findIndex(x=>x.id===id); if(i<0) return resultError('NOT_FOUND','تسک پیدا نشد.'); const [removed]=this.tasks.splice(i,1); this.revision++; return resultOk(clone(removed)); }
-  async createRoutine(input) { const title=cleanText(input?.title); if(!title) return resultError('VALIDATION','عنوان روتین الزامی است.'); const repeat=['daily','weekly','monthly'].includes(input.repeat)?input.repeat:'daily'; const weekdays=Array.isArray(input.weekdays)?input.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6):[]; if(repeat==='weekly'&&!weekdays.length)return resultError('VALIDATION','برای روتین هفتگی حداقل یک روز انتخاب کن.'); const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time||'')?input.time:'09:00'; const routine={...clone(input),id:input.id||makeId(),title,time,repeat,weekdays,weekday:weekdays[0]??Number(input.weekday??new Date().getDay()),monthDay:Math.min(31,Math.max(1,Number(input.monthDay)||1)),monthlyMode:['firstDay','lastDay','specificDay'].includes(input.monthlyMode)?input.monthlyMode:'specificDay',monthlyPolicy:input.monthlyPolicy==='firstDay'?'firstDay':'lastDay',category:cleanText(input.category)||'personal',confirm:!!input.confirm,completedDates:[],enabled:true}; this.routines.push(routine); this.revision++; return resultOk(clone(routine)); }
+  async createRoutine(input) {
+    const title=cleanText(input?.title);
+    if(!title)return resultError('VALIDATION','عنوان روتین الزامی است.');
+    const repeat=['daily','weekly','monthly'].includes(input.repeat)?input.repeat:'daily';
+    const weekdays=Array.isArray(input.weekdays)?[...new Set(input.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))]:[];
+    if(repeat==='weekly'&&!weekdays.length)return resultError('VALIDATION','برای روتین هفتگی حداقل یک روز انتخاب کن.');
+    if(input.time&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.time))return resultError('VALIDATION','ساعت روتین معتبر نیست.');
+    if(input.monthlyMode&&!['firstDay','lastDay','specificDay'].includes(input.monthlyMode))return resultError('VALIDATION','نوع تکرار ماهانه معتبر نیست.');
+    if(input.monthDay!==undefined&&(!Number.isInteger(Number(input.monthDay))||Number(input.monthDay)<1||Number(input.monthDay)>31))return resultError('VALIDATION','روز ماه باید بین ۱ تا ۳۱ باشد.');
+    const time=input.time||'09:00';
+    const routine={...clone(input),id:input.id||makeId(),title,time,repeat,weekdays,weekday:weekdays[0]??Number(input.weekday??new Date().getDay()),monthDay:Math.min(31,Math.max(1,Number(input.monthDay)||1)),monthlyMode:['firstDay','lastDay','specificDay'].includes(input.monthlyMode)?input.monthlyMode:'specificDay',monthlyPolicy:input.monthlyPolicy==='firstDay'?'firstDay':'lastDay',category:cleanText(input.category)||'personal',confirm:!!input.confirm,completedDates:[],enabled:true};
+    this.routines.push(routine);this.revision++;return resultOk(clone(routine));
+  }
   async updateRoutine(id,patch) {
     const i=this.routines.findIndex(x=>x.id===id);
     if(i<0)return resultError('NOT_FOUND','روتین پیدا نشد.');
