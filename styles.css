@@ -825,3 +825,41 @@ body { min-height:100vh; min-height:100svh; height:auto; overflow-y:auto; }
 .chat-form button{background:linear-gradient(130deg,#45c99d,#d0a24d);color:#10251c;border:1px solid rgba(140,224,182,.5);font-weight:800}
 .assistant-privacy-note{color:#8eafa1}
 @media(max-width:650px){.assistant-box{padding:18px 14px}.assistant-intro{padding:16px 12px}.bubble{max-width:92%}.chat-log{padding:10px}}
+
+
+/* Jarvis follows the active A.U.R.A theme and light/dark mode. */
+body[data-theme][data-theme-mode] .assistant-box{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--panel) 90%,var(--theme-accent) 10%),color-mix(in srgb,var(--panel2) 88%,var(--theme-accent-2) 12%))!important;
+  border:1px solid color-mix(in srgb,var(--theme-accent) 34%,var(--line))!important;color:var(--text)!important
+}
+body[data-theme][data-theme-mode] .assistant-intro{
+  background:linear-gradient(110deg,color-mix(in srgb,var(--theme-accent) 10%,var(--panel)),color-mix(in srgb,var(--theme-accent-2) 10%,var(--panel2)));
+  border-color:color-mix(in srgb,var(--theme-accent) 24%,var(--line))
+}
+body[data-theme][data-theme-mode] .assistant-orb{
+  background:linear-gradient(140deg,var(--theme-accent),var(--theme-accent-2))!important;
+  color:var(--on-accent,var(--panel))!important;box-shadow:0 8px 26px color-mix(in srgb,var(--theme-accent) 22%,transparent),0 0 0 5px color-mix(in srgb,var(--theme-accent-2) 9%,transparent)!important
+}
+body[data-theme][data-theme-mode] .assistant-status{
+  background:color-mix(in srgb,var(--theme-accent-2) 10%,var(--panel2));border-color:color-mix(in srgb,var(--theme-accent-2) 28%,var(--line));color:var(--text)
+}
+body[data-theme][data-theme-mode] .chat-log{background:color-mix(in srgb,var(--panel) 78%,var(--bg));border-color:var(--line)}
+body[data-theme][data-theme-mode] .bubble.bot{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--panel2) 84%,var(--theme-accent) 16%),color-mix(in srgb,var(--panel2) 88%,var(--theme-accent-2) 12%))!important;
+  border:1px solid color-mix(in srgb,var(--theme-accent) 26%,var(--line));color:var(--text)!important
+}
+body[data-theme][data-theme-mode] .bubble.user{
+  background:linear-gradient(130deg,var(--theme-accent),color-mix(in srgb,var(--theme-accent) 60%,var(--theme-accent-2)))!important;
+  border:1px solid color-mix(in srgb,var(--theme-accent) 60%,var(--theme-accent-2));color:var(--on-accent,#fff)!important
+}
+body[data-theme][data-theme-mode] .jarvis-pending{
+  background:color-mix(in srgb,var(--theme-accent-2) 10%,var(--panel2));border:1px solid color-mix(in srgb,var(--theme-accent-2) 40%,var(--line))
+}
+body[data-theme][data-theme-mode] .jarvis-pending p{color:var(--text)}
+body[data-theme][data-theme-mode] .jarvis-pending .primary-btn{background:var(--theme-accent-2);color:var(--on-accent,#fff);border-color:var(--theme-accent-2)}
+body[data-theme][data-theme-mode] .jarvis-pending .secondary-btn{background:var(--surface-soft);color:var(--text);border:1px solid var(--line)}
+body[data-theme][data-theme-mode] .chat-form{border-top-color:var(--line)}
+body[data-theme][data-theme-mode] .chat-form input{background:var(--field-bg,var(--panel2));border-color:var(--line);color:var(--text)}
+body[data-theme][data-theme-mode] .chat-form input:focus{border-color:var(--theme-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-accent) 14%,transparent)}
+body[data-theme][data-theme-mode] .chat-form button{background:linear-gradient(130deg,var(--theme-accent),var(--theme-accent-2));color:var(--on-accent,#fff);border:1px solid color-mix(in srgb,var(--theme-accent) 55%,var(--theme-accent-2))}
+body[data-theme][data-theme-mode] .assistant-privacy-note{color:var(--muted)}
