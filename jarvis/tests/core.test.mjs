@@ -347,8 +347,8 @@ test('host application guards Jarvis operations against account switching',async
  assert.match(app,/const assertActiveWorkspace = \(\) =>/);
  assert.match(app,/jarvisWorkspaceIdentity !== requestWorkspaceIdentity/);
  assert.match(app,/const activeEngine = jarvisEngineInstance \|\| await jarvisRuntimePromise/);
- assert.match(app,/const trimChatLog = \(target = log\) =>/);
- assert.match(app,/trimChatLog\(currentLog\)/);
+ assert.ok(app.includes('const trimChatLog = (target = log) =>'));
+ assert.ok(app.includes('trimChatLog(currentLog)'));
 });
 test('conversation memory preserves multiline assistant responses',()=>{
  const storage={value:null,getItem(){return this.value;},setItem(_key,value){this.value=value;}};
