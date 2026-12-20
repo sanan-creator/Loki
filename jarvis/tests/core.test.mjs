@@ -373,6 +373,8 @@ test('parses natural Persian task priority edits',()=>{
 test('parses natural Persian task time and date edits',()=>{
  const time=parseIntent('تسک مطالعه رو ساعت ۱۸:۳۰ کن',fixed());
  const date=parseIntent('تسک مطالعه رو برای فردا ساعت ۱۹:۰۰ تنظیم کن',fixed());
+ assert.equal(time.type,'task.update');
+ assert.equal(date.type,'task.update');
  assert.equal(time.patch.time,'18:30');
  assert.equal(date.patch.date,'2026-12-21');
  assert.equal(date.patch.time,'19:00');
