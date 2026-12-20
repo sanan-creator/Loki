@@ -399,3 +399,17 @@ test('approved task priority edit preserves the rest of the task',async()=>{
  assert.equal(saved.time,'18:00');
  assert.equal(saved.category,'study');
 });
+test('approved natural task date and time edit preserves task metadata',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createTask({title:'مطالعه',date:'2026-12-20',time:'10:00',priority:'high',category:'study'});
+ const e=new JarvisEngine({adapter:a,permissions:new PermissionManager({confirm:async()=>true}),clock:fixed,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('تسک مطالعه رو برای فردا ساعت ۱۹:۰۰ تنظیم کن');
+ assert.equal(proposal.pending,true);
+ const result=await e.confirm(proposal.confirmation.id);
+ assert.match(result.text,/تسک ویرایش شد/);
+ const saved=(await a.listTasks()).data[0];
+ assert.equal(saved.date,'2026-12-21');
+ assert.equal(saved.time,'19:00');
+ assert.equal(saved.priority,'high');
+ assert.equal(saved.category,'study');
+});
