@@ -13,9 +13,45 @@ This directory contains a standalone Jarvis subsystem and a demo UI. It is inten
 - In-memory adapter and sample data for isolated demonstration.
 - Automated Node tests for validation, permissions, parsing, analysis, host bridge errors, and one-time confirmations.
 
+## OpenAI API integration (isolated; not deployed)
+
+The branch now includes an OpenAI Responses API client and a separate Cloudflare Worker proxy:
+
+- `core/openai-client.js` sends requests to the configured Jarvis Worker and authenticates with a Firebase ID token.
+- `api/worker.js` verifies Firebase ID tokens, checks the exact allowed browser origin, limits request size, applies a per-user request throttle, and calls the OpenAI Responses API.
+- The API key is read only from the Worker secret `OPENAI_API_KEY`; it is never shipped to the browser or committed to Git.
+- The default model is `gpt-6.2-sol` with low reasoning effort. The model can be changed through the Worker variable `OPENAI_MODEL`.
+- Structured Outputs constrain the model to known Jarvis intents. The model cannot execute actions directly; the existing permission layer still requires confirmation before any task or routine mutation.
+- By default, only the current message is sent. The demo has an unchecked consent option to send the recent conversation and a small, sanitized workspace summary for better context.
+- Responses API requests set `store: false`. This does not mean zero data processing or zero abuse-monitoring retention; review current OpenAI API data controls before enabling real user data.
+
+### Required configuration before any deployment
+
+This Worker is separate from the existing notification scheduler and has **not** been deployed. Do not reuse or modify `aura-notification-scheduler`.
+
+1. Create a separate Cloudflare Worker using `api/wrangler.toml`.
+2. Add `OPENAI_API_KEY` as a Cloudflare Secret (never as a plain variable).
+3. Set `ALLOWED_ORIGINS` to the exact origin(s) that should be allowed to call the Worker.
+4. Keep `FIREBASE_PROJECT_ID` set to the A.U.R.A Firebase project.
+5. Configure a durable Cloudflare rate limit / KV-backed rate limiter before production; the in-memory fallback is per-isolate and is not a production abuse-control system.
+6. Connect the existing Firebase Auth token provider through `window.AURA_JARVIS_CONFIG = { apiUrl, getIdToken }` only in the approved host integration.
+7. Test with a separate non-production account and a strict API spending limit before enabling any real workspace data.
+
+Example secret command (run only in the separate Jarvis Worker environment):
+
+```sh
+npx wrangler secret put OPENAI_API_KEY --config jarvis/api/wrangler.toml
+```
+
+The API Platform is billed separately from ChatGPT. Model prices and availability can change; verify the current API pricing and account model access before enabling billing.
+
+### Important age and privacy safeguards
+
+The OpenAI terms require parental/guardian permission for users under 18. OpenAI also publishes additional safety guidance for API applications serving minors. This branch is an isolated engineering prototype: do not deploy it for a minor or send real personal/workspace data until the account owner/guardian has reviewed and approved API use, billing, privacy disclosures, age-appropriate safeguards, and monitoring requirements. The current branch does not yet claim to satisfy every under-18 production safeguard.
+
 ## Important AI limitation
 
-This branch does **not** claim to contain a trained language model. The current engine uses deterministic Persian intent parsing. It is a safe functional baseline, not equivalent to a general-purpose LLM. A truly conversational local model requires a separately selected and bundled model/runtime compatible with target devices; downloading a model from an unverified CDN or silently calling an external AI API is deliberately avoided. The model provider interface should be added only after device/browser performance and model licensing are validated.
+This branch does **not** claim to contain a trained language model. The deterministic Persian intent parser remains as a fallback when the API is unavailable. The OpenAI client can provide natural-language interpretation and conversation replies when the separate Worker is correctly configured, but this branch is still not integrated with the live A.U.R.A app and uses sample in-memory data in its demo.
 
 ## Running the isolated demo
 
