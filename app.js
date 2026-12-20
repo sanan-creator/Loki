@@ -1734,6 +1734,17 @@
       });
     }
     const engine = await jarvisRuntimePromise;
+    const savedConversation = engine.memory.getAll();
+    if (savedConversation.length) {
+      log.replaceChildren();
+      for (const entry of savedConversation) {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble ' + (entry.role === 'user' ? 'user' : 'bot');
+        bubble.textContent = entry.content;
+        log.appendChild(bubble);
+      }
+      log.scrollTop = log.scrollHeight;
+    }
     const status = $('#jarvisStatus');
     if (status) status.textContent = text(
       cloudUser ? 'به فضای کاری حساب واردشده متصل است؛ پردازش پایه فعال است.' : 'به فضای کاری محلی این دستگاه متصل است؛ برای همگام‌سازی ابری وارد حساب شو.',
@@ -1775,6 +1786,7 @@
               approve.disabled = true;
               try {
                 const result = await engine.confirm(response.confirmation.id);
+                engine.memory.add('assistant',result.text,{status:'complete'});
                 addBubble('bot',result.text);
                 pending.hidden = true;
               } catch (error) {
