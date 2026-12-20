@@ -1,58 +1,32 @@
-# A.U.R.A Jarvis — isolated module
+# A.U.R.A Jarvis — free-first integrated assistant
 
-This directory contains a standalone Jarvis subsystem and a demo UI. It is intentionally isolated from the existing A.U.R.A application. No production files, Firebase configuration, Cloudflare Worker, notification scheduler, or service-worker cache are changed.
+This directory contains the Jarvis engine, an isolated demo, and optional API experiments. The free-first Jarvis integration is wired into app.js on this branch through a guarded AuraHostAdapter. It reads and changes the actual workspace only through existing app persistence functions. The branch does not change main, the deployed site, Firebase production configuration, or the notification scheduler.
 
 ## Current capabilities
 
 - Persian-first chat interface with Persian/English digit normalization.
-- Read-only task/routine listing and workspace analysis.
+- Read task/routine listing and workspace analysis against the signed-in A.U.R.A workspace when opened from the integrated branch.
 - Detection of overdue tasks, today's tasks, high-priority tasks, undated tasks, and exact same-time collisions.
-- Proposed task creation, completion, and deletion with confirmation; deletion uses a stronger confirmation policy.
+- Task creation, editing, completion, and deletion with confirmation; deletion uses a stronger confirmation policy. Routine creation/deletion are also confirmation-gated.
 - Bounded local conversation history with graceful fallback when browser storage is unavailable.
-- Explicit adapter boundary. The engine cannot reach into A.U.R.A globals or mutate app state directly.
+- Explicit adapter boundary. Only the host adapter touches app data, and it calls the app's established persist() path.
 - In-memory adapter and sample data for isolated demonstration.
 - Automated Node tests for validation, permissions, parsing, analysis, host bridge errors, and one-time confirmations.
 
-## OpenAI API integration (isolated; not deployed)
+## Free-first operation (no API purchase required)
 
-The branch now includes an OpenAI Responses API client and a separate Cloudflare Worker proxy:
+The integrated Jarvis in the A.U.R.A app does not call OpenAI or any paid AI API. Its default engine is local deterministic JavaScript: Persian/English digit normalization, natural-command patterns, task/routine lookup, workspace analysis, overdue detection, exact-time conflict detection, and confirmation-gated actions. It works without an API key, paid account, external AI service, or separate AI Worker.
 
-- `core/openai-client.js` sends requests to the configured Jarvis Worker and authenticates with a Firebase ID token.
-- `api/worker.js` verifies Firebase ID tokens, checks the exact allowed browser origin, limits request size, applies a per-user request throttle, and calls the OpenAI Responses API.
-- The API key is read only from the Worker secret `OPENAI_API_KEY`; it is never shipped to the browser or committed to Git.
-- The default model is `gpt-6.2-sol` with low reasoning effort. The model can be changed through the Worker variable `OPENAI_MODEL`.
-- Structured Outputs constrain the model to known Jarvis intents. The model cannot execute actions directly; the existing permission layer still requires confirmation before any task or routine mutation.
-- By default, only the current message is sent. The demo has an unchecked consent option to send the recent conversation and a small, sanitized workspace summary for better context.
-- Responses API requests set `store: false` and request the `omni-moderation-latest` safety check for both input and generated output. High-risk categories are blocked with a short safe response. This is a baseline safeguard, not a complete under-18 safety program. It does not mean zero data processing or zero abuse-monitoring retention; review current OpenAI API data controls before enabling real user data.
+The separate files core/openai-client.js and api/worker.js are optional experiments only. They are not required by the integrated app, are not deployed, and must not be deployed or configured unless a separately approved future decision is made. Do not add an API key to the repository or browser code.
 
-### Required configuration before any deployment
+### What the free version can and cannot do
 
-This Worker is separate from the existing notification scheduler and has **not** been deployed. Do not reuse or modify `aura-notification-scheduler`.
+- It can understand supported task/routine commands, inspect the real A.U.R.A workspace, analyze schedules, identify overdue tasks and collisions, and propose changes for confirmation.
+- It can keep a bounded conversation history locally in the browser.
+- It does not have a general-purpose trained language model. Open-ended knowledge questions, flexible reasoning, and unrestricted ChatGPT-style conversation are not equivalent to a hosted LLM.
+- If a request is outside the supported command patterns, Jarvis should explain its available capabilities rather than pretend it understood.
 
-1. Create a separate Cloudflare Worker using `api/wrangler.toml`.
-2. Add `OPENAI_API_KEY` as a Cloudflare Secret (never as a plain variable).
-3. Set `ALLOWED_ORIGINS` to the exact origin(s) that should be allowed to call the Worker.
-4. Keep `FIREBASE_PROJECT_ID` set to the A.U.R.A Firebase project.
-5. Configure a durable Cloudflare rate limit / KV-backed rate limiter before production; the in-memory fallback is per-isolate and is not a production abuse-control system.
-6. Connect the existing Firebase Auth token provider through `window.AURA_JARVIS_CONFIG = { apiUrl, getIdToken }` only in the approved host integration.
-7. Test with a separate non-production account and a strict API spending limit before enabling any real workspace data.
-
-Example secret command (run only in the separate Jarvis Worker environment):
-
-```sh
-npx wrangler secret put OPENAI_API_KEY --config jarvis/api/wrangler.toml
-```
-
-The API Platform is billed separately from ChatGPT. Model prices and availability can change; verify the current API pricing and account model access before enabling billing.
-
-### Important age and privacy safeguards
-
-The OpenAI terms require parental/guardian permission for users under 18. OpenAI also publishes additional safety guidance for API applications serving minors. This branch is an isolated engineering prototype: do not deploy it for a minor or send real personal/workspace data until the account owner/guardian has reviewed and approved API use, billing, privacy disclosures, age-appropriate safeguards, and monitoring requirements. The current branch does not yet claim to satisfy every under-18 production safeguard.
-
-## Important AI limitation
-
-This branch does **not** claim to contain a trained language model. The deterministic Persian intent parser remains as a fallback when the API is unavailable. The OpenAI client can provide natural-language interpretation and conversation replies when the separate Worker is correctly configured, but this branch is still not integrated with the live A.U.R.A app and uses sample in-memory data in its demo.
-
+No API billing is triggered by the integrated free mode.
 ## Running the isolated demo
 
 Serve the repository root with any static HTTP server and open `jarvis/ui/`. ES modules generally do not run from `file://`. The demo uses sample in-memory data only and never connects to real A.U.R.A data.
@@ -69,4 +43,4 @@ node --test tests/*.test.mjs
 
 The host application must explicitly instantiate `AuraHostAdapter` with an object implementing `listTasks`, `listRoutines`, `createTask`, `updateTask`, `completeTask`, `deleteTask`, `createRoutine`, `updateRoutine`, and `deleteRoutine`. The host methods must enforce the existing A.U.R.A validation, persistence, tombstone, and cloud-sync paths. Do not bind these methods directly to raw arrays or bypass existing save functions.
 
-The module does not automatically integrate into `index.html` or `app.js`. That final wiring is intentionally separate so this branch cannot affect the live application until reviewed and approved.
+The integrated branch includes guarded Jarvis wiring in app.js and styling in styles.css. All changes remain on jarvis/complete-build; they are not in main and are not deployed. The notification Worker and service-worker cache are untouched.
