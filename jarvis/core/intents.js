@@ -7,8 +7,8 @@ export function parseIntent(message, now=new Date()) {
   const raw=cleanText(toEnglishDigits(message));
   const text=raw.toLowerCase();
   if(!text)return {type:'empty'};
-  if(has(text,[/^(سلام|درود|hi|hello|hey)(?:\b|$)/])) return {type:'greeting'};
-  if(has(text,[/^(کمک|راهنما|help)(?:\b|$)/])) return {type:'help'};
+  if(has(text,[/^(?:سلام|درود)(?:[\s،,!?.]|$)/,/^(?:hi|hello|hey)(?:\b|$)/i])) return {type:'greeting'};
+  if(has(text,[/^(?:کمک|راهنما)(?:[\s،,!?.]|$)/,/^help(?:\b|$)/i])) return {type:'help'};
 
   if(has(text,[/تحلیل|وضعیت برنامه|برنامه.?م چطوره|گزارش برنامه|چه کارهایی دارم|برنامه.?م رو بررسی/])) return {type:'analysis'};
   if(has(text,[/روتین.?ها|فهرست روتین|نمایش روتین|چه روتین/])) return {type:'routine.list'};
