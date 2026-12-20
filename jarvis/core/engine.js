@@ -49,6 +49,7 @@ export class JarvisEngine {
       case 'calendar.read': response=await this.readCalendar();break;
       case 'routine.create': response=await this.propose('routine.create',intent.payload,`این روتین ساخته شود؟\\nعنوان: «${intent.payload.title}»\\nزمان: ${intent.payload.time||'09:00'}\\nتکرار: ${intent.payload.repeat==='weekly'?'هفتگی':intent.payload.repeat==='monthly'?'ماهانه':'هر روز'}${intent.payload.weekdays?.length?'\\nروزها: '+intent.payload.weekdays.join('، '):''}`);break;
       case 'routine.delete': response=await this.proposeRoutineDelete(intent.query);break;
+      case 'routine.update': response=await this.proposeRoutineUpdate(intent.query,intent.patch);break;
       case 'task.update': response=await this.proposeTaskUpdate(intent.query,intent.patch);break;
       case 'analysis': response=await this.runAnalysis();break;
       case 'task.create': response=await this.propose('task.create',intent.payload,`این تسک ساخته شود؟ «${intent.payload.title}»`);break;
@@ -61,7 +62,7 @@ export class JarvisEngine {
     return response;
   }
   intentFromAI(value) {
-    const allowed = new Set(['chat','clarify','task.list','routine.list','calendar.read','analysis','task.create','task.complete','task.delete','task.update','routine.create','routine.delete']);
+    const allowed = new Set(['chat','clarify','task.list','routine.list','calendar.read','analysis','task.create','task.complete','task.delete','task.update','routine.create','routine.delete','routine.update']);
     if (!value || !allowed.has(value.kind)) throw new TypeError('Invalid Jarvis AI decision');
     const payload = value.payload || {};
     const patch = value.patch || {};
@@ -80,6 +81,12 @@ export class JarvisEngine {
       case 'routine.delete':
         if (!query) return { type:'clarify', reply:cleanText(value.reply)||'عنوان موردنظر را مشخص کن.' };
         return { type:value.kind, query };
+      case 'routine.update': {
+        if (!query) return { type:'clarify', reply:cleanText(value.reply)||'عنوان روتین موردنظر را مشخص کن.' };
+        const repeat=['daily','weekly','monthly'].includes(patch.repeat)?patch.repeat:'';
+        const weekdays=Array.isArray(patch.weekdays)?[...new Set(patch.weekdays.map(Number).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))]:undefined;
+        return {type:'routine.update',query,patch:{...(repeat?{repeat}:{}),...(weekdays?{weekdays}:{}),...(patch.time?{time:cleanText(patch.time)}:{}),...(patch.monthlyMode?{monthlyMode:patch.monthlyMode}:{}),...(patch.monthDay?{monthDay:Number(patch.monthDay)}:{})}};
+      }
       case 'task.update':
         if (!query) return { type:'clarify', reply:cleanText(value.reply)||'عنوان تسک موردنظر را مشخص کن.' };
         return { type:'task.update', query, patch:{ title:cleanText(patch.title), date:cleanText(patch.date), time:cleanText(patch.time), priority:['low','normal','high'].includes(patch.priority)?patch.priority:'' } };
@@ -91,12 +98,26 @@ export class JarvisEngine {
   async readCalendar(){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تقویم ناموفق بود.'};const active=r.data.filter(x=>!x.completed&&!x.done&&x.date);return {text:active.length?`تسک‌های زمان‌بندی‌شده:\n${active.slice(0,40).map(x=>`• ${x.date}${x.time?`، ${x.time}`:''} — ${x.title}`).join('\n')}`:'تسک زمان‌بندی‌شده‌ای ثبت نشده.',data:active};}
   async runAnalysis(){const [t,r]=await Promise.all([this.adapter.listTasks(),this.adapter.listRoutines()]);if(!t.ok||!r.ok)return {text:'برای تحلیل، دریافت اطلاعات A.U.R.A با خطا روبه‌رو شد.'};const a=analyzeWorkspace(t.data,r.data,this.clock());return {text:`گزارش برنامه:\n• تسک‌های باز: ${a.totals.open}\n• تکمیل‌شده: ${a.totals.completed}\n• عقب‌افتاده: ${a.totals.overdue}\n• مربوط به امروز: ${a.totals.today}\n• روتین‌ها: ${a.totals.routines}\n\nپیشنهادها:\n${a.suggestions.map(x=>'• '+x).join('\n')}`,data:a};}
   async proposeTaskUpdate(query,patch){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تسک‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(t=>cleanText(t.title).toLowerCase().includes(q)||q.includes(cleanText(t.title).toLowerCase()));if(matches.length!==1)return {text:matches.length?'چند تسک مشابه پیدا شد؛ عنوان دقیق‌تری بگو.':'تسک موردنظر پیدا نشد.'};const task=matches[0];return this.propose('task.update',{id:task.id,title:task.title,patch:{title:patch.title||task.title,date:patch.date||task.date,time:patch.time||task.time,priority:patch.priority||task.priority}},`تغییر اطلاعات تسک «${task.title}» را تأیید می‌کنی؟`);}
+  async proposeRoutineUpdate(query,patch){
+    const r=await this.adapter.listRoutines();
+    if(!r.ok)return {text:'دریافت روتین‌ها ناموفق بود.'};
+    const q=cleanText(query).toLowerCase();
+    const matches=r.data.filter(x=>cleanText(x.title||x.name).toLowerCase().includes(q)||q.includes(cleanText(x.title||x.name).toLowerCase()));
+    if(matches.length!==1)return {text:matches.length?'چند روتین مشابه پیدا شد؛ نام دقیق‌تری بگو.':'روتین موردنظر پیدا نشد.'};
+    const item=matches[0],next={...patch};
+    if(next.repeat==='weekly'&&!next.weekdays?.length)return {text:'برای روتین هفتگی، روزهای هفته را هم مشخص کن.'};
+    if(next.repeat==='daily')next.weekdays=[];
+    const dayNames=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+    const schedule=next.repeat==='weekly'?'هفتگی، روزهای '+next.weekdays.map(d=>dayNames[d]).join(' و '):next.repeat==='monthly'?'ماهانه':'هر روز';
+    const payload={id:item.id,title:item.title||item.name,patch:next};
+    return this.propose('routine.update',payload,'تغییر روتین «'+payload.title+'» به '+schedule+(next.time?' ساعت '+next.time:'')+' را تأیید می‌کنی؟');
+  }
   async proposeRoutineDelete(query){const r=await this.adapter.listRoutines();if(!r.ok)return {text:'دریافت روتین‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(x=>cleanText(x.title||x.name).toLowerCase().includes(q));if(matches.length!==1)return {text:matches.length?'چند روتین مشابه پیدا شد؛ عنوان دقیق‌تری بگو.':'روتین موردنظر پیدا نشد.'};const item=matches[0];return this.propose('routine.delete',{id:item.id,title:item.title||item.name},`حذف روتین «${item.title||item.name}» را تأیید می‌کنی؟`);}
   async proposeByQuery(action,query){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تسک‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(t=>cleanText(t.title).toLowerCase().includes(q)||q.includes(cleanText(t.title).toLowerCase()));if(matches.length!==1)return {text:matches.length?`چند تسک مشابه پیدا شد: ${matches.map(x=>x.title).join('، ')}. لطفاً عنوان دقیق‌تری بگو.`:'تسک موردنظر پیدا نشد.'};const task=matches[0];return action==='task.complete'?this.propose(action,{id:task.id,title:task.title,completed:true},`تسک «${task.title}» تکمیل شود؟`):this.propose(action,{id:task.id,title:task.title},`حذف تسک «${task.title}» را تأیید می‌کنی؟`);}
   async propose(action,payload,text){const id=makeId();this.pending.set(id,{action,payload,createdAt:this.clock().toISOString()});return {text,pending:true,confirmation:{id,action,payload,policy:this.permissions.policy(action)}};}
   async confirm(id){const item=this.pending.get(id);if(!item)return {text:'این درخواست منقضی شده یا قبلاً پردازش شده است.'};this.pending.delete(id);const auth=await this.permissions.authorize(item.action,item.payload);if(!auth.allowed)return {text:'عملیات انجام نشد؛ تأیید لازم صادر نشد.'};let r;
-    switch(item.action){case'task.create':r=await this.adapter.createTask(item.payload);break;case'task.complete':r=await this.adapter.completeTask(item.payload.id,true);break;case'task.delete':r=await this.adapter.deleteTask(item.payload.id);break;case'task.update':r=await this.adapter.updateTask(item.payload.id,item.payload.patch);break;case'routine.create':r=await this.adapter.createRoutine(item.payload);break;case'routine.delete':r=await this.adapter.deleteRoutine(item.payload.id);break;default:return {text:'این عملیات پشتیبانی نمی‌شود.'};}
-    return r.ok?{text:item.action==='task.create'?'تسک با موفقیت ساخته شد.':item.action==='task.complete'?'تسک تکمیل شد.':item.action==='task.delete'?'تسک حذف شد.':item.action==='task.update'?'تسک ویرایش شد.':item.action==='routine.create'?'روتین ساخته شد.':'روتین حذف شد.',data:r.data}:{text:`عملیات ناموفق بود: ${r.error.message}`};
+    switch(item.action){case'task.create':r=await this.adapter.createTask(item.payload);break;case'task.complete':r=await this.adapter.completeTask(item.payload.id,true);break;case'task.delete':r=await this.adapter.deleteTask(item.payload.id);break;case'task.update':r=await this.adapter.updateTask(item.payload.id,item.payload.patch);break;case'routine.create':r=await this.adapter.createRoutine(item.payload);break;case'routine.delete':r=await this.adapter.deleteRoutine(item.payload.id);break;case'routine.update':r=await this.adapter.updateRoutine(item.payload.id,item.payload.patch);break;default:return {text:'این عملیات پشتیبانی نمی‌شود.'};}
+    return r.ok?{text:item.action==='task.create'?'تسک با موفقیت ساخته شد.':item.action==='task.complete'?'تسک تکمیل شد.':item.action==='task.delete'?'تسک حذف شد.':item.action==='task.update'?'تسک ویرایش شد.':item.action==='routine.create'?'روتین ساخته شد.':item.action==='routine.update'?'روتین ویرایش شد.':'روتین حذف شد.',data:r.data}:{text:`عملیات ناموفق بود: ${r.error.message}`};
   }
   cancel(id){const existed=this.pending.delete(id);return {text:existed?'درخواست لغو شد.':'درخواست فعالی برای لغو پیدا نشد.'};}
 }
