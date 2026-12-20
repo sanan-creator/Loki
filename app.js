@@ -1614,8 +1614,8 @@
         </div>
         <div id="jarvisPending" class="jarvis-pending" hidden></div>
         <form class="chat-form" id="chatForm">
-          <input id="chatInput" maxlength="1500" autocomplete="off" placeholder="${text('مثلاً برنامه امروز را تحلیل کن…','e.g. Analyze my schedule for today…')}">
-          <button class="primary-btn" type="submit">${text('ارسال','Send')}</button>
+          <input id="chatInput" maxlength="1500" autocomplete="off" disabled placeholder="${text('مثلاً برنامه امروز را تحلیل کن…','e.g. Analyze my schedule for today…')}">
+          <button class="primary-btn" type="submit" disabled>${text('ارسال','Send')}</button>
         </form>
         <p class="assistant-privacy-note">${text('در این مرحله پردازش پایه داخل برنامه انجام می‌شود؛ اتصال API خارجی تا تأیید و پیکربندی امن جداگانه غیرفعال است.','Basic processing runs inside the app at this stage. External API access remains disabled until separately approved and securely configured.')}</p>
       </div>
@@ -1791,6 +1791,7 @@
     const runtimePromise = jarvisRuntimePromise;
     const engine = await runtimePromise;
     if (jarvisWorkspaceIdentity !== workspaceIdentity || jarvisEngineInstance !== engine) return;
+    form.querySelectorAll('input,button').forEach(control => { control.disabled = false; });
     const savedConversation = engine.memory.getAll();
     log.replaceChildren();
     for (const entry of savedConversation) {
