@@ -113,3 +113,30 @@ test('does not confuse Monday with Saturday in weekly routines',()=>{
  assert.equal(x.type,'routine.create');
  assert.deepEqual(x.payload.weekdays,[1]);
 });
+
+
+test('parses weekly routine update with Saturday and Sunday',()=>{
+ const x=parseIntent('روتین ورزش رو به هفتگی تغییر بده و فقط روزهای شنبه و یکشنبه',fixed());
+ assert.equal(x.type,'routine.update');
+ assert.equal(x.query,'ورزش');
+ assert.equal(x.patch.repeat,'weekly');
+ assert.deepEqual(x.patch.weekdays,[0,6]);
+});
+test('routine update requires weekdays for weekly cadence',()=>{
+ const x=parseIntent('روتین مطالعه را به هفتگی تغییر بده',fixed());
+ assert.equal(x.type,'clarify');
+});
+test('routine update proposal and confirmation persist new weekly days',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createRoutine({title:'ورزش',repeat:'daily',time:'09:00'});
+ const p=new PermissionManager({confirm:async()=>true});
+ const e=new JarvisEngine({adapter:a,permissions:p,clock:fixed,memory:{add(){},recent(){return []}}});
+ const proposal=await e.respond('روتین ورزش رو به هفتگی تغییر بده و فقط روزهای شنبه و یکشنبه');
+ assert.equal(proposal.pending,true);
+ assert.deepEqual(proposal.confirmation.payload.patch.weekdays,[0,6]);
+ const done=await e.confirm(proposal.confirmation.id);
+ assert.match(done.text,/روتین ویرایش شد/);
+ const saved=(await a.listRoutines()).data[0];
+ assert.equal(saved.repeat,'weekly');
+ assert.deepEqual(saved.weekdays,[0,6]);
+});
