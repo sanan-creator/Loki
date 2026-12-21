@@ -4,22 +4,23 @@ const has=(s,patterns)=>patterns.some(p=>p.test(s));
 const localDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
 export function parseIntent(message, now=new Date()) {
-  const raw=cleanText(toEnglishDigits(message));
+  const raw=cleanText(toEnglishDigits(message)).replace(/^(?:لطفا|لطفاً|لطفاٌ|خواهش می.?کنم)\s*[,،:]?\s*/,'').replace(/^(?:یه|یک)\s+(?=(?:تسک|روتین|کار|وظیفه)\s)/,'').replace(/\s*(?:لطفا|لطفاً)[.!؟?]*$/,'').replace(/[.!؟?]+$/,'').trim();
   const text=raw.toLowerCase();
   if(!text)return {type:'empty'};
   if(has(text,[/^(?:سلام|درود)(?:[\s،,!?.]|$)/,/^(?:hi|hello|hey)(?:\b|$)/i])) return {type:'greeting'};
   if(has(text,[/^(?:کمک|راهنما)(?:[\s،,!?.]|$)/,/^help(?:\b|$)/i])) return {type:'help'};
 
-  if(has(text,[/تحلیل|وضعیت برنامه|برنامه.?م چطوره|گزارش برنامه|چه کارهایی دارم|برنامه.?م رو بررسی/])) return {type:'analysis'};
-  if(has(text,[/روتین.?ها|فهرست روتین|نمایش روتین|چه روتین/])) return {type:'routine.list'};
-  if(has(text,[/تقویم|برنامه امروز|برنامه فردا|کارهای این هفته|تسک.?های امروز|کارهای امروز/])) {
+  if(has(text,[/^(?:تحلیل|وضعیت برنامه|برنامه.?م چطوره|گزارش برنامه|چه کارهایی دارم|برنامه.?م رو بررسی)/])) return {type:'analysis'};
+  if(has(text,[/^(?:روتین.?ها(?:ی من|یم)?(?: را| رو)?(?: نشان بده| نمایش بده)?|فهرست روتین|نمایش روتین|چه روتین)/])) return {type:'routine.list'};
+  if(has(text,[/^(?:تقویم|برنامه امروز|برنامه فردا|کارهای این هفته|تسک.?های امروز|کارهای امروز)/])) {
     const range=/پس.?فردا/.test(text)?'dayAfter':/فردا/.test(text)?'tomorrow':/این هفته/.test(text)?'week':/امروز/.test(text)?'today':'all';
     return {type:'calendar.read',range};
   }
-  if(has(text,[/تسک.?ها|کارهای من|فهرست کار|چه تسک|چه کارهایی ثبت|لیست کار/])) return {type:'task.list'};
-  if(has(text,[/عقب.?افتاده|عقب افتادم|موعد گذشته|دیر شده/])) return {type:'analysis'};
+  if(has(text,[/^(?:تسک.?ها(?:ی من|یم)?(?: را| رو)?(?: نشان بده| نمایش بده)?|کارهای من|فهرست کار|چه تسک|چه کارهایی ثبت|لیست کار)/])) return {type:'task.list'};
+  if(has(text,[/^(?:عقب.?افتاده|عقب افتادم|موعد گذشته|دیر شده|کارهای عقب.?افتاده|تسک.?های عقب.?افتاده)/])) return {type:'analysis'};
 
-  const routineCreate = raw.match(/^(?:(?:یه|یک)\s+)?(?:روتین|برنامه)\s+(?:جدید\s+)?(?:(?:برام|برای من)\s+)?(?:بساز|ایجاد کن|اضافه کن)\s*[:：-]?\s*(.+)$/i)
+  const routineCreate = raw.match(/^(?:روتین\s+)(.+?)\s+(?:رو|را)\s+(?:بساز|ایجاد کن|اضافه کن|ثبت کن)$/i)
+    || raw.match(/^(?:(?:یه|یک)\s+)?(?:روتین|برنامه)\s+(?:جدید\s+)?(?:(?:برام|برای من)\s+)?(?:بساز|ایجاد کن|اضافه کن)\s*[:：-]?\s*(.+)$/i)
     || raw.match(/^(?:برام|برای من)\s+(?:(?:یه|یک)\s+)?(?:روتین|برنامه)\s+(?:جدید\s+)?(?:بساز|ایجاد کن|اضافه کن)\s*[:：-]?\s*(.+)$/i);
   if(routineCreate){
     const payload=parseRoutineDetails(routineCreate[1]);
@@ -71,7 +72,8 @@ export function parseIntent(message, now=new Date()) {
     || raw.match(/^(?:تسک\s+)?(.+?)\s+(?:را|رو)\s*(?:حذف کن|پاک کن)$/i);
   if(remove)return {type:'task.delete',query:remove[1].replace(/\s+(?:را)?\s*$/, '')};
 
-  const create=raw.match(/^(?:یک\s+)?(?:تسک|کار|وظیفه)\s+(?:جدید\s+)?(?:بساز|ایجاد کن|اضافه کن|ثبت کن)\s*[:：-]?\s*(.+)$/i)
+  const create=raw.match(/^(?:تسک|کار|وظیفه)\s+(.+?)\s+(?:رو|را)\s+(?:بساز|ایجاد کن|اضافه کن|ثبت کن)$/i)
+    || raw.match(/^(?:یک\s+)?(?:تسک|کار|وظیفه)\s+(?:جدید\s+)?(?:بساز|ایجاد کن|اضافه کن|ثبت کن)\s*[:：-]?\s*(.+)$/i)
     || raw.match(/^(?:اضافه کن|ثبت کن|ایجاد کن)\s+(.+)$/i)
     || raw.match(/^(?:یادم بنداز|یادآوری کن|باید|لازمه)\s+(.+)$/i)
     || raw.match(/^(?:برای\s+)?(.+?)\s+(?:را\s+)?(?:برنامه.?ریزی کن|ثبت کن|اضافه کن)(?:\s+ساعت\s*\d{1,2}[:٫]\d{2})?$/i);
