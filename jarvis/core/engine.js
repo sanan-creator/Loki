@@ -7,7 +7,7 @@ import { cleanText, makeId } from './utils.js';
 export class JarvisEngine {
   constructor({ adapter, permissions = new PermissionManager(), memory = new ConversationMemory(), clock = () => new Date(), ai = null } = {}) {
     if(!adapter) throw new TypeError('An A.U.R.A adapter is required');
-    this.adapter=adapter;this.permissions=permissions;this.memory=memory;this.clock=clock;this.ai=ai;this.pending=new Map();
+    this.adapter=adapter;this.permissions=permissions;this.memory=memory;this.clock=clock;this.ai=ai;this.pending=new Map();this.lastTarget=null;
   }
   async respond(message) {
     const input=cleanText(message);
@@ -32,10 +32,10 @@ export class JarvisEngine {
         intent = this.intentFromAI(decision);
       } catch (error) {
         aiFallback = true;
-        intent = parseIntent(input,this.clock());
+        intent = this.resolveFollowUp(input) || parseIntent(input,this.clock());
       }
     } else {
-      intent = parseIntent(input,this.clock());
+      intent = this.resolveFollowUp(input) || parseIntent(input,this.clock());
     }
     let response;
     switch(intent.type){
@@ -50,7 +50,7 @@ export class JarvisEngine {
       case 'routine.create': response=await this.propose('routine.create',intent.payload,`این روتین ساخته شود؟\nعنوان: «${intent.payload.title}»\nزمان: ${intent.payload.time||'09:00'}\nتکرار: ${intent.payload.repeat==='weekly'?'هفتگی':intent.payload.repeat==='monthly'?'ماهانه':'هر روز'}${intent.payload.weekdays?.length?'\nروزها: '+intent.payload.weekdays.join('، '):''}`);break;
       case 'routine.delete': response=await this.proposeRoutineDelete(intent.query);break;
       case 'routine.update': response=await this.proposeRoutineUpdate(intent.query,intent.patch);break;
-      case 'task.update': response=await this.proposeTaskUpdate(intent.query,intent.patch);break;
+      case 'task.update': response=await this.proposeTaskUpdate(intent.query,intent.patch,intent.targetId);break;
       case 'analysis': response=await this.runAnalysis();break;
       case 'task.create': response=await this.propose('task.create',intent.payload,`این تسک ساخته شود؟ «${intent.payload.title}»`);break;
       case 'task.complete': response=await this.proposeByQuery('task.complete',intent.query);break;
@@ -60,6 +60,16 @@ export class JarvisEngine {
     if (aiFallback) { response.text='اتصال به هوش مصنوعی برقرار نشد؛ فعلاً از حالت پایه استفاده می‌کنم.\n'+(response.text||''); response.aiFallback=true; }
     this.memory.add('assistant',response.text||'درخواست پردازش شد.',{intent:intent.type,status:response.pending?'pending':'complete'});
     return response;
+  }
+  resolveFollowUp(input) {
+    // Only resolve an explicit reference to the most recently confirmed task.
+    // Never infer a target from chat text or across workspace instances.
+    if(!this.lastTarget || this.lastTarget.kind!=='task')return null;
+    const m=input.match(/^(?:اون|همون|همان|این)(?:\s+تسک)?\s+(?:رو|را)\s+(?:برای\s+)?(امروز|فردا|پس.?فردا)(?:\s+ساعت\s*([۰-۹0-9]{1,2})[:٫]([۰-۹0-9]{2}))?\s*(?:تنظیم کن|ببر|تغییر بده|کن)$/);
+    if(!m)return null;
+    const parsed=parseIntent('تسک '+this.lastTarget.title+' رو برای '+m[1]+(m[2]?' ساعت '+m[2]+':'+m[3]:'')+' تنظیم کن',this.clock());
+    if(parsed.type!=='task.update')return parsed;
+    return {...parsed, targetId:this.lastTarget.id};
   }
   intentFromAI(value) {
     const allowed = new Set(['chat','clarify','task.list','routine.list','calendar.read','analysis','task.create','task.complete','task.delete','task.update','routine.create','routine.delete','routine.update']);
@@ -119,7 +129,7 @@ export class JarvisEngine {
     sections.push('\nپیشنهادها:',...a.suggestions.map(x=>'• '+x));
     return {text:sections.join('\n'),data:a};
   }
-  async proposeTaskUpdate(query,patch){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تسک‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(t=>cleanText(t.title).toLowerCase().includes(q)||q.includes(cleanText(t.title).toLowerCase()));if(matches.length!==1)return {text:matches.length?'چند تسک مشابه پیدا شد؛ عنوان دقیق‌تری بگو.':'تسک موردنظر پیدا نشد.'};const task=matches[0];return this.propose('task.update',{id:task.id,title:task.title,patch:{title:patch.title||task.title,date:patch.date||task.date,time:patch.time||task.time,priority:patch.priority||task.priority}},`تغییر اطلاعات تسک «${task.title}» را تأیید می‌کنی؟`);}
+  async proposeTaskUpdate(query,patch,targetId){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تسک‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(t=>targetId!==undefined?t.id===targetId:(q&&(cleanText(t.title).toLowerCase().includes(q)||q.includes(cleanText(t.title).toLowerCase()))));if(matches.length!==1)return {text:matches.length?'چند تسک مشابه پیدا شد؛ عنوان دقیق‌تری بگو.':'تسک موردنظر پیدا نشد.'};const task=matches[0];return this.propose('task.update',{id:task.id,title:task.title,patch:{title:patch.title||task.title,date:patch.date||task.date,time:patch.time||task.time,priority:patch.priority||task.priority}},`تغییر اطلاعات تسک «${task.title}» را تأیید می‌کنی؟`);}
   async proposeRoutineUpdate(query,patch){
     const r=await this.adapter.listRoutines();
     if(!r.ok)return {text:'دریافت روتین‌ها ناموفق بود.'};
@@ -163,6 +173,7 @@ export class JarvisEngine {
   }
   async confirm(id){const item=this.pending.get(id);if(!item)return {text:'این درخواست منقضی شده یا قبلاً پردازش شده است.'};this.pending.delete(id);const created=new Date(item.createdAt).getTime();if(!Number.isFinite(created)||this.clock().getTime()-created>10*60*1000)return {text:'مهلت تأیید این درخواست تمام شده است؛ لطفاً درخواست را دوباره ثبت کن.'};const auth=await this.permissions.authorize(item.action,item.payload);if(!auth.allowed)return {text:'عملیات انجام نشد؛ تأیید لازم صادر نشد.'};let r;
     switch(item.action){case'task.create':r=await this.adapter.createTask(item.payload);break;case'task.complete':r=await this.adapter.completeTask(item.payload.id,true);break;case'task.delete':r=await this.adapter.deleteTask(item.payload.id);break;case'task.update':r=await this.adapter.updateTask(item.payload.id,item.payload.patch);break;case'routine.create':r=await this.adapter.createRoutine(item.payload);break;case'routine.delete':r=await this.adapter.deleteRoutine(item.payload.id);break;case'routine.update':r=await this.adapter.updateRoutine(item.payload.id,item.payload.patch);break;default:return {text:'این عملیات پشتیبانی نمی‌شود.'};}
+    if(r.ok && item.action.startsWith('task.') && item.payload.id!==undefined){this.lastTarget=item.action==='task.delete'?null:{kind:'task',id:item.payload.id,title:item.payload.title};}
     return r.ok?{text:item.action==='task.create'?'تسک با موفقیت ساخته شد.':item.action==='task.complete'?'تسک تکمیل شد.':item.action==='task.delete'?'تسک حذف شد.':item.action==='task.update'?'تسک ویرایش شد.':item.action==='routine.create'?'روتین ساخته شد.':item.action==='routine.update'?'روتین ویرایش شد.':'روتین حذف شد.',data:r.data}:{text:`عملیات ناموفق بود: ${r.error.message}`};
   }
   cancel(id){const existed=this.pending.delete(id);return {text:existed?'درخواست لغو شد.':'درخواست فعالی برای لغو پیدا نشد.'};}
