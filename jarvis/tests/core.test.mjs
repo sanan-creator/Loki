@@ -413,3 +413,28 @@ test('approved natural task date and time edit preserves task metadata',async()=
  assert.equal(saved.priority,'high');
  assert.equal(saved.category,'study');
 });
+
+
+test('calendar queries filter today and tomorrow without changing data',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createTask({title:'امروز',date:'2026-12-20',time:'09:00'});
+ await a.createTask({title:'فردا',date:'2026-12-21',time:'10:00'});
+ const e=new JarvisEngine({adapter:a,clock:fixed,memory:{add(){},recent(){return []}}});
+ const today=await e.respond('برنامه امروز را نشان بده');
+ const tomorrow=await e.respond('برنامه فردا را نشان بده');
+ assert.deepEqual(today.data.map(x=>x.title),['امروز']);
+ assert.deepEqual(tomorrow.data.map(x=>x.title),['فردا']);
+ assert.equal((await a.listTasks()).data.length,2);
+});
+test('workspace report includes overdue task names and time conflicts',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createTask({title:'عقب افتاده',date:'2026-12-19',time:'08:00'});
+ await a.createTask({title:'کار اول',date:'2026-12-20',time:'10:00'});
+ await a.createTask({title:'کار دوم',date:'2026-12-20',time:'10:00'});
+ const e=new JarvisEngine({adapter:a,clock:fixed,memory:{add(){},recent(){return []}}});
+ const report=await e.respond('برنامه‌ام را تحلیل کن');
+ assert.match(report.text,/عقب افتاده/);
+ assert.match(report.text,/کار اول/);
+ assert.match(report.text,/کار دوم/);
+ assert.match(report.text,/تداخل/);
+});
