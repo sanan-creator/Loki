@@ -12,7 +12,10 @@ export function parseIntent(message, now=new Date()) {
 
   if(has(text,[/تحلیل|وضعیت برنامه|برنامه.?م چطوره|گزارش برنامه|چه کارهایی دارم|برنامه.?م رو بررسی/])) return {type:'analysis'};
   if(has(text,[/روتین.?ها|فهرست روتین|نمایش روتین|چه روتین/])) return {type:'routine.list'};
-  if(has(text,[/تقویم|برنامه امروز|برنامه فردا|کارهای این هفته|تسک.?های امروز|کارهای امروز/])) return {type:'calendar.read'};
+  if(has(text,[/تقویم|برنامه امروز|برنامه فردا|کارهای این هفته|تسک.?های امروز|کارهای امروز/])) {
+    const range=/پس.?فردا/.test(text)?'dayAfter':/فردا/.test(text)?'tomorrow':/این هفته/.test(text)?'week':/امروز/.test(text)?'today':'all';
+    return {type:'calendar.read',range};
+  }
   if(has(text,[/تسک.?ها|کارهای من|فهرست کار|چه تسک|چه کارهایی ثبت|لیست کار/])) return {type:'task.list'};
   if(has(text,[/عقب.?افتاده|عقب افتادم|موعد گذشته|دیر شده/])) return {type:'analysis'};
 
