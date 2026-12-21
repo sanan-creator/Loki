@@ -46,7 +46,7 @@ export class JarvisEngine {
       case 'help': response={text:'می‌توانم تسک‌ها و روتین‌ها را مدیریت کنم، کارهای جدید ثبت کنم، کارهای عقب‌افتاده و تداخل‌های زمانی را پیدا کنم و برنامه‌ات را تحلیل کنم. مثلاً بگو: «تسک‌هایم را نشان بده»، «برنامه‌ام را تحلیل کن» یا «برای فردا مطالعه فیزیک را ساعت ۱۸:۰۰ ثبت کن». قبل از هر تغییری تأیید می‌گیرم.'};break;
       case 'task.list': response=await this.listTasks();break;
       case 'routine.list': response=await this.listRoutines();break;
-      case 'calendar.read': response=await this.readCalendar();break;
+      case 'calendar.read': response=await this.readCalendar(intent.range);break;
       case 'routine.create': response=await this.propose('routine.create',intent.payload,`این روتین ساخته شود؟\nعنوان: «${intent.payload.title}»\nزمان: ${intent.payload.time||'09:00'}\nتکرار: ${intent.payload.repeat==='weekly'?'هفتگی':intent.payload.repeat==='monthly'?'ماهانه':'هر روز'}${intent.payload.weekdays?.length?'\nروزها: '+intent.payload.weekdays.join('، '):''}`);break;
       case 'routine.delete': response=await this.proposeRoutineDelete(intent.query);break;
       case 'routine.update': response=await this.proposeRoutineUpdate(intent.query,intent.patch);break;
@@ -96,8 +96,29 @@ export class JarvisEngine {
   }
   async listTasks(){const r=await this.adapter.listTasks();if(!r.ok)return {text:`دریافت تسک‌ها ناموفق بود: ${r.error.message}`};const open=r.data.filter(x=>!x.completed&&!x.done);return {text:open.length?`${open.length} تسک باز داری:\n${open.slice(0,30).map((x,i)=>`${i+1}. ${x.title}${x.date?` — ${x.date}`:''}${x.time?` ساعت ${x.time}`:''}`).join('\n')}`:'در حال حاضر تسک بازی نداری.',data:open};}
   async listRoutines(){const r=await this.adapter.listRoutines();if(!r.ok)return {text:`دریافت روتین‌ها ناموفق بود: ${r.error.message}`};return {text:r.data.length?` ${r.data.length} روتین ثبت شده است:\n${r.data.slice(0,30).map((x,i)=>`${i+1}. ${x.title||x.name||'روتین بدون عنوان'}`).join('\n')}`:'هنوز روتینی ثبت نشده.',data:r.data};}
-  async readCalendar(){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تقویم ناموفق بود.'};const active=r.data.filter(x=>!x.completed&&!x.done&&x.date);return {text:active.length?`تسک‌های زمان‌بندی‌شده:\n${active.slice(0,40).map(x=>`• ${x.date}${x.time?`، ${x.time}`:''} — ${x.title}`).join('\n')}`:'تسک زمان‌بندی‌شده‌ای ثبت نشده.',data:active};}
-  async runAnalysis(){const [t,r]=await Promise.all([this.adapter.listTasks(),this.adapter.listRoutines()]);if(!t.ok||!r.ok)return {text:'برای تحلیل، دریافت اطلاعات A.U.R.A با خطا روبه‌رو شد.'};const a=analyzeWorkspace(t.data,r.data,this.clock());return {text:`گزارش برنامه:\n• تسک‌های باز: ${a.totals.open}\n• تکمیل‌شده: ${a.totals.completed}\n• عقب‌افتاده: ${a.totals.overdue}\n• مربوط به امروز: ${a.totals.today}\n• روتین‌ها: ${a.totals.routines}\n\nپیشنهادها:\n${a.suggestions.map(x=>'• '+x).join('\n')}`,data:a};}
+  async readCalendar(range='all'){
+    const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تقویم ناموفق بود.'};
+    const now=this.clock(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),end=new Date(start);
+    if(range==='tomorrow'){start.setDate(start.getDate()+1);end.setDate(end.getDate()+2);}
+    else if(range==='dayAfter'){start.setDate(start.getDate()+2);end.setDate(end.getDate()+3);}
+    else if(range==='today')end.setDate(end.getDate()+1);
+    else if(range==='week'){start.setDate(start.getDate()-((start.getDay()+1)%7));end.setTime(start.getTime());end.setDate(end.getDate()+7);}
+    const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const active=r.data.filter(x=>!x.completed&&!x.done&&x.date&&(range==='all'||(x.date>=dateKey(start)&&x.date<dateKey(end)))).sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
+    return {text:active.length?'تسک‌های زمان‌بندی‌شده:\n'+active.slice(0,40).map(x=>'• '+x.date+(x.time?'، '+x.time:'')+' — '+x.title).join('\n'):'در این بازه تسک زمان‌بندی‌شده‌ای ثبت نشده.',data:active};
+  }
+  async runAnalysis(){
+    const [t,r]=await Promise.all([this.adapter.listTasks(),this.adapter.listRoutines()]);
+    if(!t.ok||!r.ok)return {text:'برای تحلیل، دریافت اطلاعات A.U.R.A با خطا روبه‌رو شد.'};
+    const a=analyzeWorkspace(t.data,r.data,this.clock());
+    const describe=x=>'• '+x.title+(x.date?' — '+x.date:'')+(x.time?' ساعت '+x.time:'');
+    const sections=['گزارش برنامه:', '• تسک‌های باز: '+a.totals.open,'• تکمیل‌شده: '+a.totals.completed,'• عقب‌افتاده: '+a.totals.overdue,'• مربوط به امروز: '+a.totals.today,'• روتین‌ها: '+a.totals.routines];
+    if(a.overdue.length)sections.push('\nکارهای عقب‌افتاده:',...a.overdue.slice(0,15).map(describe));
+    if(a.today.length)sections.push('\nبرنامه امروز:',...a.today.slice(0,15).map(describe));
+    if(a.conflicts.length)sections.push('\nتداخل‌های هم‌زمان:',...a.conflicts.slice(0,15).map(c=>'• '+c.date+' — '+c.titles.join(' و ')));
+    sections.push('\nپیشنهادها:',...a.suggestions.map(x=>'• '+x));
+    return {text:sections.join('\n'),data:a};
+  }
   async proposeTaskUpdate(query,patch){const r=await this.adapter.listTasks();if(!r.ok)return {text:'دریافت تسک‌ها ناموفق بود.'};const q=cleanText(query).toLowerCase();const matches=r.data.filter(t=>cleanText(t.title).toLowerCase().includes(q)||q.includes(cleanText(t.title).toLowerCase()));if(matches.length!==1)return {text:matches.length?'چند تسک مشابه پیدا شد؛ عنوان دقیق‌تری بگو.':'تسک موردنظر پیدا نشد.'};const task=matches[0];return this.propose('task.update',{id:task.id,title:task.title,patch:{title:patch.title||task.title,date:patch.date||task.date,time:patch.time||task.time,priority:patch.priority||task.priority}},`تغییر اطلاعات تسک «${task.title}» را تأیید می‌کنی؟`);}
   async proposeRoutineUpdate(query,patch){
     const r=await this.adapter.listRoutines();
