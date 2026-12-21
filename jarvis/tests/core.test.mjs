@@ -438,3 +438,26 @@ test('workspace report includes overdue task names and time conflicts',async()=>
  assert.match(report.text,/کار دوم/);
  assert.match(report.text,/تداخل/);
 });
+
+
+test('explicit task follow-up targets only the last confirmed task',async()=>{
+ const a=new InMemoryAuraAdapter();
+ await a.createTask({title:'مطالعه',date:'2026-12-20',time:'10:00'});
+ await a.createTask({title:'ورزش',date:'2026-12-20',time:'11:00'});
+ const e=new JarvisEngine({adapter:a,permissions:new PermissionManager({confirm:async()=>true}),clock:fixed,memory:{add(){},recent(){return []}}});
+ const p=await e.respond('اولویت تسک مطالعه رو بالا ببر');
+ await e.confirm(p.confirmation.id);
+ const follow=await e.respond('اون رو برای فردا ساعت ۱۸:۳۰ تنظیم کن');
+ assert.equal(follow.pending,true);
+ await e.confirm(follow.confirmation.id);
+ const tasks=(await a.listTasks()).data;
+ assert.equal(tasks[0].date,'2026-12-21');
+ assert.equal(tasks[0].time,'18:30');
+ assert.equal(tasks[1].date,'2026-12-20');
+});
+test('ambiguous follow-up without confirmed target never mutates',async()=>{
+ const a=new InMemoryAuraAdapter();
+ const e=new JarvisEngine({adapter:a,clock:fixed,memory:{add(){},recent(){return []}}});
+ const r=await e.respond('اون رو برای فردا تنظیم کن');
+ assert.notEqual(r.pending,true);
+});
