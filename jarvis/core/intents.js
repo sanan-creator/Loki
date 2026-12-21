@@ -10,7 +10,7 @@ export function parseIntent(message, now=new Date()) {
   if(has(text,[/^(?:سلام|درود)(?:[\s،,!?.]|$)/,/^(?:hi|hello|hey)(?:\b|$)/i])) return {type:'greeting'};
   if(has(text,[/^(?:کمک|راهنما)(?:[\s،,!?.]|$)/,/^help(?:\b|$)/i])) return {type:'help'};
 
-  if(has(text,[/^(?:تحلیل|وضعیت برنامه|برنامه.?م چطوره|گزارش برنامه|چه کارهایی دارم|برنامه.?م رو بررسی)/])) return {type:'analysis'};
+  if(has(text,[/^(?:تحلیل|وضعیت برنامه|برنامه.?م چطوره|گزارش برنامه|چه کارهایی دارم|برنامه.?م رو بررسی)/,/^برنامه.*(?:تحلیل|بررسی کن)/,/^(?:یه\s*)?گزارش.*(?:برنامه|کارها)/])) return {type:'analysis'};
   if(has(text,[/^(?:روتین.?ها(?:ی من|یم)?(?: را| رو)?(?: نشان بده| نمایش بده)?|فهرست روتین|نمایش روتین|چه روتین)/])) return {type:'routine.list'};
   if(has(text,[/^(?:تقویم|برنامه امروز|برنامه فردا|کارهای این هفته|تسک.?های امروز|کارهای امروز)/])) {
     const range=/پس.?فردا/.test(text)?'dayAfter':/فردا/.test(text)?'tomorrow':/این هفته/.test(text)?'week':/امروز/.test(text)?'today':'all';
