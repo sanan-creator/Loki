@@ -1588,28 +1588,17 @@
     `;
   }
 
+  // Public release: Jarvis is intentionally unavailable until its next update.
   function assistantPage() {
     return `
       <div class="assistant-box">
-        <div class="assistant-intro">
+        <div class="assistant-intro" role="status">
           <div class="assistant-orb"><img src="jarvis-logo.jpg?v=22" alt="Jarvis J emblem"></div>
-          <div class="eyebrow">JARVIS / PERSONAL ASSISTANT</div>
+          <div class="eyebrow">JARVIS / COMING SOON</div>
           <h2>Jarvis</h2>
-          <p>${text(
-            'درخواستت را به زبان طبیعی بنویس. پیش از هر تغییر در کارها یا روتین‌ها، تأییدت را می‌گیرم.',
-            'Write naturally. I will ask for confirmation before changing tasks or routines.'
-          )}</p>
+          <p><strong>${text('به‌زودی','Coming soon')}</strong></p>
+          <p>${text('جارویس در حال توسعه و تکمیل است و در یکی از به‌روزرسانی‌های بعدی A.U.R.A اضافه خواهد شد. تا آن زمان امکان استفاده از آن وجود ندارد.','Jarvis is being developed and will be added in a future A.U.R.A update. It is not available to use yet.')}</p>
         </div>
-        <div class="chat-log" id="chatLog">
-          <div class="bubble bot">${text(
-            'سلام. می‌توانم کارهای باز را مرور کنم و برای ثبت کار یا شروع ساخت روتین، ابتدا جزئیات را با تو هماهنگ کنم. برای انجام هر تغییر، تأیید لازم است.',
-            'Hello. I can review open tasks and prepare task or routine changes. I will always ask before applying a change.'
-          )}</div>
-        </div>
-        <form class="chat-form" id="chatForm">
-          <input id="chatInput" autocomplete="off" placeholder="${text('پیامت را اینجا بنویس...','Write your message...')}">
-          <button class="primary-btn">${text('ارسال','Send')}</button>
-        </form>
       </div>
     `;
   }
@@ -2972,6 +2961,9 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
   let jarvisPendingAction = null;
 
   function assistantSend(input) {
+    // Jarvis is not available in this public release.
+    return;
+
     const log = $('#chatLog');
     const add = (who,msg) => {
       log.insertAdjacentHTML('beforeend', `<div class="bubble ${who}">${escapeHtml(msg)}</div>`);
