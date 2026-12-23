@@ -447,7 +447,7 @@ test('release workflow validates app v55 and stylesheet v53 assets', () => {
   assert.match(index, /app\.js\?v=55/);
   assert.match(sw, /aura-cache-release-v55/);
   assert.match(sw, /\.\/app\.js\?v=55/);
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=55'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=55',\s*\{\s*updateViaCache:\s*'none'\s*\}\)/);
 });
 
 
