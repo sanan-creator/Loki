@@ -38,13 +38,13 @@ jobs:
           for (const theme of ['loki', 'spider', 'cyber', 'obsidian', 'arctic']) {
             if (!app.includes(theme)) throw new Error('Missing theme: ' + theme);
           }
-          if (!index.includes('app.js?v=53') || !index.includes('styles.css?v=53')) {
-            throw new Error('index.html asset versions are not v53');
+          if (!index.includes('app.js?v=55') || !index.includes('styles.css?v=53')) {
+            throw new Error('index.html app version must be v55 and stylesheet version v53');
           }
-          if (!sw.includes('aura-cache-release-v53') ||
-              !sw.includes('./app.js?v=53') ||
+          if (!sw.includes('aura-cache-release-v55') ||
+              !sw.includes('./app.js?v=55') ||
               !sw.includes('./styles.css?v=53')) {
-            throw new Error('Service Worker cache/assets are not aligned to v53');
+            throw new Error('Service Worker cache and app must be v55 while stylesheet remains v53');
           }
           console.log('Release assets and all five themes verified.');
           NODE
