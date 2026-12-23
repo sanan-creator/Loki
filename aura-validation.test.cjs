@@ -47,7 +47,7 @@ function loadAppCalendar() {
 
 const worker = loadWorker();
 
-test('JavaScript and release configuration are aligned to v53', () => {
+test('JavaScript and release configuration are aligned to app v55 and stylesheet v53', () => {
   for (const file of ['app.js', 'sw.js', 'notification-worker.js']) {
     assert.ok(fs.statSync(path.join(root, file)).size > 1000, `${file} exists`);
   }
@@ -57,10 +57,10 @@ test('JavaScript and release configuration are aligned to v53', () => {
   const index = read('index.html');
   const sw = read('sw.js');
   assert.match(index, /styles\.css\?v=53/);
-  assert.match(index, /app\.js\?v=53/);
-  assert.match(sw, /aura-cache-release-v53/);
+  assert.match(index, /app\.js\?v=55/);
+  assert.match(sw, /aura-cache-release-v55/);
   assert.match(sw, /\.\/styles\.css\?v=53/);
-  assert.match(sw, /\.\/app\.js\?v=53/);
+  assert.match(sw, /\.\/app\.js\?v=55/);
 });
 
 test('all five required themes and monthly modes remain available', () => {
@@ -436,18 +436,18 @@ test('English UI localizes every static task and routine form control', () => {
   assert.match(app, /data-i18n-aria-label/);
 });
 
-test('release workflow validates matching v53 app, stylesheet, and Service Worker assets', () => {
+test('release workflow validates app v55 and stylesheet v53 assets', () => {
   const workflow = read('.github/workflows/aura-notification-validation.yml');
-  assert.ok(workflow.includes('app.js?v=53'));
+  assert.ok(workflow.includes('app.js?v=55'));
   assert.ok(workflow.includes('styles.css?v=53'));
   assert.doesNotMatch(workflow, /v=49/);
   const index = read('index.html');
   const sw = read('sw.js');
   const app = read('app.js');
-  assert.match(index, /app\.js\?v=53/);
-  assert.match(sw, /aura-cache-release-v53/);
-  assert.match(sw, /\.\/app\.js\?v=53/);
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=53'\)/);
+  assert.match(index, /app\.js\?v=55/);
+  assert.match(sw, /aura-cache-release-v55/);
+  assert.match(sw, /\.\/app\.js\?v=55/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=55'\)/);
 });
 
 
