@@ -3478,14 +3478,60 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
 
   if (
     'serviceWorker' in navigator &&
-    location.protocol!=='file:'
+    location.protocol !== 'file:'
   ) {
-    navigator.serviceWorker.register('./sw.js?v=53')
-      .then(reg=>{
-        console.log('LOKI SW REGISTERED:',reg.scope);
+    const hadServiceWorkerController = !!navigator.serviceWorker.controller;
+    let updateReloadScheduled = false;
+
+    const reloadWhenSafe = () => {
+      if (updateReloadScheduled) return;
+      updateReloadScheduled = true;
+
+      const attemptReload = () => {
+        const active = document.activeElement;
+        const editingField = active && (
+          active.matches('input, textarea, select') ||
+          active.isContentEditable
+        );
+        const openDialog = !!document.querySelector('dialog[open]');
+
+        // Do not interrupt an open form or an active text-entry session.
+        if (editingField || openDialog) {
+          window.setTimeout(attemptReload, 1500);
+          return;
+        }
+
+        window.location.reload();
+      };
+
+      window.setTimeout(attemptReload, 1200);
+    };
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // The first controller on a fresh install does not require a reload.
+      if (hadServiceWorkerController) reloadWhenSafe();
+    });
+
+    navigator.serviceWorker.register('./sw.js?v=55', { updateViaCache: 'none' })
+      .then(registration => {
+        console.log('A.U.R.A service worker registered:', registration.scope);
+
+        const checkForAppUpdate = () => {
+          if (document.visibilityState === 'hidden' || !navigator.onLine) return;
+          registration.update().catch(error => {
+            console.warn('A.U.R.A update check was deferred:', error);
+          });
+        };
+
+        // Check at startup, when the app returns to the foreground, and after
+        // connectivity returns. The browser handles downloading/installing.
+        checkForAppUpdate();
+        window.addEventListener('focus', checkForAppUpdate);
+        document.addEventListener('visibilitychange', checkForAppUpdate);
+        window.addEventListener('online', checkForAppUpdate);
       })
-      .catch(err=>{
-        console.error('LOKI SW ERROR:',err);
+      .catch(err => {
+        console.error('A.U.R.A service worker registration failed:', err);
       });
   }
 
