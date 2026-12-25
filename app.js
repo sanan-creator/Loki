@@ -3481,38 +3481,16 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
     location.protocol !== 'file:'
   ) {
     const hadServiceWorkerController = !!navigator.serviceWorker.controller;
-    let updateReloadScheduled = false;
 
-    const reloadWhenSafe = () => {
-      if (updateReloadScheduled) return;
-      updateReloadScheduled = true;
-
-      const attemptReload = () => {
-        const active = document.activeElement;
-        const editingField = active && (
-          active.matches('input, textarea, select') ||
-          active.isContentEditable
-        );
-        const openDialog = !!document.querySelector('dialog[open]');
-
-        // Do not interrupt an open form or an active text-entry session.
-        if (editingField || openDialog) {
-          window.setTimeout(attemptReload, 1500);
-          return;
-        }
-
-        window.location.reload();
-      };
-
-      window.setTimeout(attemptReload, 1200);
-    };
-
+    // Never reload an active workspace on a service-worker change.
+    // The new version is used on the next normal app launch.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      // The first controller on a fresh install does not require a reload.
-      if (hadServiceWorkerController) reloadWhenSafe();
+      if (hadServiceWorkerController) {
+        console.info('A.U.R.A update ready; keeping the current session open.');
+      }
     });
 
-    navigator.serviceWorker.register('./sw.js?v=55', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=56', { updateViaCache: 'none' })
       .then(registration => {
         console.log('A.U.R.A service worker registered:', registration.scope);
 
