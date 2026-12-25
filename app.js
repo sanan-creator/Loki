@@ -3494,7 +3494,7 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
       }
     });
 
-    navigator.serviceWorker.register('./sw.js?v=56', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=57', { updateViaCache: 'none' })
       .then(registration => {
         console.log('A.U.R.A service worker registered:', registration.scope);
 
