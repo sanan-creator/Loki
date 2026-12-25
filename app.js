@@ -3356,6 +3356,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         localStorage.setItem('loki_saved_auth_email_v1', email);
         await ensureFirebaseServices();
 
+        // Explicitly persist newly created sessions across installed-PWA launches.
+        await firebaseAuthInstance.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
         await firebaseAuthInstance
           .createUserWithEmailAndPassword(email,password);
 
@@ -3414,6 +3416,8 @@ ${text('شیوه یادآوری','Reminder mode')}: ${extra}`;
         localStorage.setItem('loki_saved_auth_email_v1', email);
         await ensureFirebaseServices();
 
+        // Explicitly persist sign-in before creating the authenticated session.
+        await firebaseAuthInstance.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
         await firebaseAuthInstance
           .signInWithEmailAndPassword(email,password);
 
